@@ -13,6 +13,7 @@ export default {
         extend: {
             fontFamily: {
                 sans: ['Figtree', ...defaultTheme.fontFamily.sans],
+                display: ['"Source Serif 4"', 'Georgia', ...defaultTheme.fontFamily.serif],
             },
             colors: {
                 // PUP maroon (700 is the main brand color)
