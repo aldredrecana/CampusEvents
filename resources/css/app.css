@@ -1,3 +1,21 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+    /* Hide Alpine elements until Alpine has started (used by the modal) */
+    [x-cloak] {
+        display: none !important;
+    }
+
+    /* Older pages use plain gray table headers. These rules give every
+       table the PUP look without editing each page. */
+    table thead.bg-gray-50 {
+        background-color: theme('colors.maroon.50');
+        color: theme('colors.maroon.900');
+    }
+
+    table tbody tr:hover {
+        background-color: theme('colors.gold.50');
+    }
+}

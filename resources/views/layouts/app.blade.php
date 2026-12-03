@@ -10,7 +10,9 @@
     <title>{{ config('app.name', 'CampusEvents') }}</title>
 
     <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700&display=swap" rel="stylesheet" />
+        <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700|source-serif-4:600,700&display=swap"
+        rel="stylesheet" />
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -21,7 +23,7 @@
 
         @isset($header)
             <header class="border-b border-maroon-100 bg-white shadow-sm">
-                <div class="mx-auto max-w-7xl px-4 py-5 text-maroon-800 sm:px-6 lg:px-8">
+                <div class="mx-auto max-w-7xl px-4 py-5 text-maroon-800 sm:px-6 lg:px-8 [&_h2]:font-display [&_h2]:text-2xl [&_h2]:text-maroon-800">
                     {{ $header }}
                 </div>
             </header>
