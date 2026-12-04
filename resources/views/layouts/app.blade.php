@@ -71,6 +71,21 @@
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800&display=swap" rel="stylesheet" />
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    {{-- Each browser tab remembers that you logged in there (sessionStorage is cleared when the tab closes).
+         A closed and reopened tab, or a brand-new tab, is logged out and starts again at the home page. --}}
+    <script>
+        if (!sessionStorage.getItem('campusevents.tab')) {
+            document.documentElement.style.visibility = 'hidden';
+            fetch(@json(route('logout')), {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': @json(csrf_token())
+                },
+                credentials: 'same-origin',
+            }).finally(() => window.location.replace(@json(url('/'))));
+        }
+    </script>
 </head>
 
 <body class="bg-gray-50 font-sans text-gray-900 antialiased">
