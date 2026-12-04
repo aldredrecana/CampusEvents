@@ -40,6 +40,22 @@ class Event extends Model
         return $this->starts_at->copy()->subMinutes(config('campus.checkin_opens_minutes_before'));
     }
 
+    // When a check-in starts counting as late (start time + grace minutes)
+    public function lateAfter()
+    {
+        return $this->starts_at->copy()->addMinutes($this->grace_minutes);
+    }
+
+    // 'live', 'upcoming' or 'ended' (used for the status badges)
+    public function statusKey(): string
+    {
+        if ($this->ends_at->isPast()) {
+            return 'ended';
+        }
+
+        return $this->starts_at->isFuture() ? 'upcoming' : 'live';
+    }
+
     public function isScanOpen(): bool
     {
         return now()->between($this->opensAt(), $this->ends_at);
