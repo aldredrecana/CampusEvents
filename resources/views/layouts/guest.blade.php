@@ -46,21 +46,21 @@
         </div>
 
         {{-- Right: the form --}}
-        <div class="flex flex-col items-center justify-center bg-maroon-50/40 px-6 py-10">
-            <a href="{{ url('/') }}" class="mb-6 flex flex-col items-center lg:hidden">
-                <x-application-logo class="h-20 w-20" />
-                <span class="mt-2 font-bold text-maroon-800">CampusEvents</span>
-                <span class="text-xs text-gray-500">PUP Calauan Campus</span>
-            </a>
+        <div class="flex flex-col items-center justify-center bg-gray-50 px-6 py-10"></div>
+        <a href="{{ url('/') }}" class="mb-6 flex flex-col items-center lg:hidden">
+            <x-application-logo class="h-20 w-20" />
+            <span class="mt-2 font-bold text-maroon-800">CampusEvents</span>
+            <span class="text-xs text-gray-500">PUP Calauan Campus</span>
+        </a>
 
-            <div class="w-full rounded-lg border-t-4 border-gold-400 bg-white px-6 py-6 shadow-md sm:max-w-md">
-                {{ $slot }}
-            </div>
+        <div class="w-full rounded-2xl border border-gray-200 bg-white px-6 py-7 shadow-sm sm:max-w-md sm:px-8"></div>
+        {{ $slot }}
+    </div>
 
-            <a href="{{ url('/') }}" class="mt-6 text-sm font-medium text-maroon-700 hover:underline">Back to the
-                home
-                page</a>
-        </div>
+    <a href="{{ url('/') }}" class="mt-6 text-sm font-medium text-maroon-700 hover:underline">Back to the
+        home
+        page</a>
+    </div>
     </div>
 </body>
 

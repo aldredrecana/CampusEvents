@@ -51,8 +51,8 @@
         <div class="mt-6 border-t pt-4 text-center">
             <p class="text-sm text-gray-600">Don't have an account yet?</p>
             <a href="{{ route('register') }}"
-                class="mt-2 inline-flex items-center rounded-md border border-maroon-700 px-4 py-2 text-xs font-semibold uppercase tracking-widest text-gray-800 transition hover:bg-maroon-700 hover:text-white">
-                Register
+                class="mt-2 inline-flex items-center rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"></a>
+            Register
             </a>
         </div>
     </form>
