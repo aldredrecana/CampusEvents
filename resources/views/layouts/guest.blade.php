@@ -9,7 +9,7 @@
 
     <title>{{ config('app.name', 'CampusEvents') }}</title>
 
-    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700|source-serif-4:600,700&display=swap"
         rel="stylesheet" />
@@ -21,8 +21,8 @@
     <div class="grid min-h-screen lg:grid-cols-2">
         {{-- Left: campus photo with the PUP branding (hidden on phones) --}}
         <div class="relative hidden flex-col justify-between overflow-hidden bg-maroon-900 p-12 text-white lg:flex">
-            <img src="{{ asset('images/pupcc.jpg') }}" alt="" class="absolute inset-0 h-full w-full object-cover"
-                style="object-position: 50% 70%">
+            <img src="{{ asset('images/pupcc.jpg') }}" alt=""
+                class="absolute inset-0 h-full w-full object-cover" style="object-position: 50% 70%">
             <div class="absolute inset-0 bg-maroon-900/80"></div>
 
             <a href="{{ url('/') }}" class="relative flex items-center gap-3">
@@ -58,7 +58,8 @@
                 {{ $slot }}
             </div>
 
-            <a href="{{ url('/') }}" class="mt-6 text-sm font-medium text-maroon-700 hover:underline">Back to the home
+            <a href="{{ url('/') }}" class="mt-6 text-sm font-medium text-maroon-700 hover:underline">Back to the
+                home
                 page</a>
         </div>
     </div>

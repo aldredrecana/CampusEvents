@@ -3,6 +3,15 @@
 @tailwind utilities;
 
 @layer base {
+    [type='checkbox'],
+    [type='radio'] {
+        color: theme('colors.maroon.700');
+    }
+
+    [type='checkbox']:focus,
+    [type='radio']:focus {
+        --tw-ring-color: theme('colors.gold.400');
+    }
     /* Hide Alpine elements until Alpine has started (used by the modal) */
     [x-cloak] {
         display: none !important;

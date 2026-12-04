@@ -6,13 +6,43 @@
 
     <div class="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
 
-        {{-- Stat cards --}}
-        <div class="{{ count($stats) > 3 ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-3' }} grid gap-3 sm:gap-4">
-            @foreach ($stats as $label => $value)
-                <div class="rounded-lg border-l-4 border-maroon-700 bg-white p-4 shadow-sm">
-                    <div class="text-3xl font-bold text-maroon-700">{{ $value }}</div>
-                    <div class="text-xs uppercase tracking-wide text-gray-500">{{ $label }}</div>
+        {{-- Next event: the first thing people need --}}
+        @php $next = $upcoming->first(); @endphp
+        @if ($next)
+            <div class="relative overflow-hidden rounded-2xl text-white shadow-lg">
+                <x-campus-photo />
+                <div class="relative flex flex-col gap-5 p-6 sm:flex-row sm:items-end sm:justify-between sm:p-8">
+                    <div>
+                        <div class="text-xs font-bold uppercase tracking-widest text-gold-300">
+                            {{ now()->between($next->starts_at, $next->ends_at) ? 'Happening now' : 'Next event' }}
+                        </div>
+                        <div class="mt-1 font-display text-2xl font-bold sm:text-3xl">{{ $next->title }}</div>
+                        <div class="mt-1 text-sm text-maroon-100">
+                            {{ $next->venue }} &middot; {{ $next->starts_at->format('D, M d · h:i A') }}
+                        </div>
+                        <div class="text-xs text-maroon-200">{{ $next->starts_at->diffForHumans() }}</div>
+                    </div>
+
+                    @if ($user->role === 'student')
+                        <a href="{{ route('my-qr') }}"
+                            class="shrink-0 rounded-lg bg-gold-400 px-6 py-3 text-center font-semibold text-maroon-900 shadow hover:bg-gold-300">
+                            Show my QR
+                        </a>
+                    @else
+                        <a href="{{ route('events.scan', $next) }}"
+                            class="shrink-0 rounded-lg bg-gold-400 px-6 py-3 text-center font-semibold text-maroon-900 shadow hover:bg-gold-300">
+                            Open scanner
+                        </a>
+                    @endif
                 </div>
+            </div>
+        @endif
+
+        {{-- Stat cards --}}
+        <div
+            class="{{ count($stats) > 3 ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-1 sm:grid-cols-3' }} grid gap-3 sm:gap-4">
+            @foreach ($stats as $label => $value)
+                <x-stat :label="$label" :value="$value" />
             @endforeach
         </div>
 
@@ -56,23 +86,22 @@
         @endif
 
         {{-- Upcoming events --}}
-        <div class="rounded-lg bg-white shadow-sm">
-            <h3 class="border-b px-4 py-3 font-semibold text-maroon-800">Upcoming events</h3>
+        <div class="rounded-xl border border-maroon-100 bg-white shadow-sm">
+            <h3 class="border-b border-maroon-100 px-4 py-3 font-semibold text-maroon-800">Upcoming events</h3>
             <ul class="divide-y">
                 @forelse ($upcoming as $e)
                     @php $live = now()->between($e->starts_at, $e->ends_at); @endphp
                     <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                         <div class="flex items-center gap-3">
                             <div class="w-12 rounded bg-maroon-700 py-1 text-center text-white">
-                                <div class="text-[10px] uppercase">{{ $e->starts_at->format('M') }}</div>
+                                <div class="text-xs uppercase">{{ $e->starts_at->format('M') }}</div>
                                 <div class="text-lg font-bold leading-none">{{ $e->starts_at->format('d') }}</div>
                             </div>
                             <div>
                                 <div class="font-medium">
                                     {{ $e->title }}
                                     @if ($live)
-                                        <span
-                                            class="ms-1 rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold text-green-800">LIVE</span>
+                                        <x-status-badge status="live" class="ms-1" />
                                     @endif
                                 </div>
                                 <div class="text-xs text-gray-500">{{ $e->venue }} &middot;
