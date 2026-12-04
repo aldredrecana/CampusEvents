@@ -28,7 +28,8 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email'],
+            // The "email" field also accepts a student number
+            'email' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string'],
         ];
     }
@@ -42,7 +43,7 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        if (! Auth::attempt($this->credentials(), $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
@@ -51,6 +52,18 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+    }
+
+    /**
+     * Log in with an email, or with a student number like 2023-00123-CL-0.
+     */
+    protected function credentials(): array
+    {
+        $login = trim((string) $this->input('email'));
+
+        return str_contains($login, '@')
+            ? ['email' => strtolower($login), 'password' => $this->input('password')]
+            : ['student_number' => strtoupper($login), 'password' => $this->input('password')];
     }
 
     /**

@@ -1,43 +1,45 @@
+@php $me = auth()->user(); @endphp
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="text-xl font-semibold">My QR Code</h2>
-    </x-slot>
-    <div class="mx-auto max-w-md px-4 py-8 sm:px-6 lg:px-8">
-        <div class="overflow-hidden rounded-2xl border border-maroon-100 bg-white text-center shadow-lg">
-            {{-- ID card header --}}
-            <div class="relative overflow-hidden border-b-4 border-gold-400 px-6 py-5 text-white">
-                <x-campus-photo />
-                <div class="relative flex items-center gap-4 text-left">
-                    <x-application-logo class="h-14 w-14 shrink-0" />
-                    <div class="min-w-0">
-                        <div class="text-xs font-bold uppercase tracking-widest text-gold-300">PUP Calauan &middot;
-                            Student</div>
-                        <div class="truncate font-display text-xl font-bold">{{ auth()->user()->name }}</div>
-                        @if (auth()->user()->student_number)
-                            <div class="text-sm text-maroon-100">
-                                {{ auth()->user()->student_number }} &middot;
-                                {{ auth()->user()->course }}
-                                {{ auth()->user()->year_level }}-{{ auth()->user()->section }}
-                            </div>
-                        @endif
-                    </div>
-                </div>
-            </div>
-
-            <div class="p-6">
-                <canvas id="qr" class="mx-auto max-w-full rounded-lg transition-opacity"></canvas>
-
-                {{-- Countdown bar so students can see when the code changes --}}
-                <div class="mt-4 h-2 overflow-hidden rounded-full bg-maroon-100">
-                    <div id="bar" class="h-full bg-maroon-700" style="width: 100%"></div>
-                </div>
-                <p id="status" class="mt-2 text-xs text-gray-500">Loading code...</p>
-                <p class="mt-3 text-sm text-gray-600">Show this to the staff at the entrance.<br>
-                    Turn up your screen brightness. Screenshots will not work.</p>
-            </div>
+        <div class="text-center">
+            <h2>You're ready to check in</h2>
+            <p class="mt-1 text-sm text-gray-500">Show this QR to event staff when you arrive.</p>
         </div>
-    </div>
+    </x-slot>
 
+    <div class="mx-auto max-w-md px-4 sm:px-6">
+        <div class="rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm">
+            <span
+                class="rounded-full bg-maroon-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-maroon-700">Personal
+                student QR</span>
+
+            <canvas id="qr" class="mx-auto mt-5 max-w-full rounded-lg transition-opacity"></canvas>
+
+            <div class="mt-4 text-xl font-bold text-gray-900">{{ $me->name }}</div>
+            @if ($me->student_number)
+                <div class="font-mono text-sm text-gray-600">{{ $me->student_number }}</div>
+                <div class="text-sm text-gray-500">{{ $me->course }} &middot; Year {{ $me->year_level }} &middot;
+                    Section
+                    {{ $me->section }}</div>
+            @endif
+
+            {{-- Countdown bar so students can see when the code changes --}}
+            <div class="mt-5 h-2 overflow-hidden rounded-full bg-gray-100">
+                <div id="bar" class="h-full bg-maroon-700" style="width: 100%"></div>
+            </div>
+            <p id="status" class="mt-2 text-xs text-gray-500">Loading code...</p>
+        </div>
+
+        <div class="mt-4 flex gap-3 rounded-xl border border-gold-200 bg-gold-50 p-4 text-left text-sm text-gray-700">
+            <x-icon name="lock" class="h-5 w-5 text-maroon-700" />
+            <p>Keep this QR private. It changes every 30 seconds, so screenshots will not work. Turn up your screen
+                brightness for faster scanning.</p>
+        </div>
+
+        <a href="{{ route('dashboard') }}"
+            class="mt-4 block rounded-lg border border-gray-200 bg-white py-3 text-center font-semibold text-gray-700 hover:bg-gray-50">Back
+            to home</a>
+    </div>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const REFRESH = 30; // seconds
@@ -57,11 +59,11 @@
                     if (!res.ok) throw new Error('Server returned ' + res.status);
                     const data = await res.json();
                     await window.QRCode.toCanvas(canvas, data.token, {
-                        width: 320,
+                        width: 280,
                         margin: 2,
                         errorCorrectionLevel: 'L',
                         color: {
-                            dark: '#4d080a',
+                            dark: '#111827',
                             light: '#ffffff'
                         },
                     });

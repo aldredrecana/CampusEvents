@@ -1,68 +1,79 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2>Scan: {{ $event->title }}</h2>
-        <p class="text-sm text-gray-500">{{ $event->venue }} &middot; {{ $event->starts_at->format('M d, h:i A') }} -
-            {{ $event->ends_at->format('h:i A') }}</p>
+        <a href="{{ route('events.show', $event) }}"
+            class="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-maroon-700 hover:underline">
+            <x-icon name="back" class="h-4 w-4" /> Event details
+        </a>
+        <h2>Scan attendance</h2>
+        <p class="mt-1 text-sm text-gray-500">{{ $event->title }} &middot; Late after
+            {{ $event->lateAfter()->format('g:i A') }}
+            &middot; {{ $event->isScanOpen() ? 'Check-in open' : 'Check-in closed' }}</p>
     </x-slot>
 
-    <div class="mx-auto max-w-xl space-y-4 px-4 py-6 sm:px-6 lg:px-8">
-        @unless ($event->isScanOpen())
-            <x-alert type="info">
-                Scanning opens at {{ $event->opensAt()->format('M d, h:i A') }} and closes at
-                {{ $event->ends_at->format('h:i A') }}.
-            </x-alert>
-        @endunless
-
-        {{-- Live counter --}}
-        <x-card class="p-4">
-            <div class="flex items-end justify-between gap-3">
-                <div>
-                    <div class="text-xs font-semibold uppercase tracking-wide text-gray-500">Checked in</div>
-                    <div class="text-3xl font-bold text-maroon-700">
-                        <span id="count">{{ $checkedIn }}</span><span class="text-lg font-medium text-gray-400"> /
-                            {{ $expected }}</span>
-                    </div>
-                </div>
-                <a href="{{ route('events.attendees', $event) }}"
-                    class="text-sm font-semibold text-maroon-700 hover:underline">View attendees &rarr;</a>
-            </div>
-            <div class="mt-3 h-2 overflow-hidden rounded-full bg-maroon-100">
-                <div id="progress" class="h-full rounded-full bg-maroon-700 transition-all duration-500"
-                    style="width: {{ $expected ? min(100, round(($checkedIn / $expected) * 100)) : 0 }}%"></div>
-            </div>
-        </x-card>
-
-        {{-- Big result banner, readable from arm's length --}}
-        <div id="result" aria-live="polite"
-            class="rounded-2xl border-2 border-dashed border-maroon-200 bg-white p-6 text-center text-lg font-semibold text-gray-500">
-            Press "Start camera" to begin scanning
-        </div>
+    <div class="mx-auto grid max-w-6xl gap-5 px-4 sm:px-6 lg:grid-cols-5 lg:px-8">
 
         {{-- Camera --}}
-        <div class="overflow-hidden rounded-2xl bg-maroon-950 shadow-lg">
-            <div id="placeholder" class="flex aspect-square flex-col items-center justify-center gap-3 text-maroon-200">
-                <svg class="h-16 w-16" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round"
-                        d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0 1 3.75 9.375v-4.5ZM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 0 1-1.125-1.125v-4.5ZM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0 1 13.5 9.375v-4.5Z" />
-                </svg>
-                <span class="text-sm">Camera is off</span>
+        <div class="lg:col-span-3">
+            @unless ($event->isScanOpen())
+                <x-alert type="info" class="mb-4">
+                    Scanning opens at {{ $event->opensAt()->format('M j, g:i A') }} and closes at
+                    {{ $event->ends_at->format('g:i A') }}.
+                </x-alert>
+            @endunless
+
+            <div class="overflow-hidden rounded-2xl bg-gray-900 p-4 shadow-lg sm:p-5">
+                <div id="placeholder"
+                    class="flex aspect-square flex-col items-center justify-center gap-4 rounded-xl text-gray-400 sm:aspect-video">
+                    <div class="flex h-40 w-40 items-center justify-center rounded-2xl border-4 border-gold-400/80">
+                        <x-icon name="scan" class="h-14 w-14 text-gold-300" />
+                    </div>
+                    <span class="text-sm">Align the student QR inside the frame</span>
+                </div>
+                <div id="reader" class="overflow-hidden rounded-xl"></div>
+                <div class="mt-4 flex gap-3">
+                    <button id="start" type="button"
+                        class="flex-1 rounded-lg bg-maroon-700 px-4 py-3 font-semibold text-white hover:bg-maroon-600">
+                        Start camera
+                    </button>
+                    <button id="stop" type="button"
+                        class="hidden flex-1 rounded-lg border border-gray-600 px-4 py-3 font-semibold text-gray-200 hover:bg-gray-800">
+                        Stop camera
+                    </button>
+                </div>
             </div>
-            <div id="reader" class="w-full"></div>
-            <div class="flex gap-2 p-3">
-                <button id="start" type="button"
-                    class="flex-1 rounded-lg bg-gold-400 px-4 py-3 font-semibold text-maroon-900 hover:bg-gold-300">
-                    Start camera
-                </button>
-                <button id="stop" type="button"
-                    class="hidden flex-1 rounded-lg border border-maroon-600 px-4 py-3 font-semibold text-maroon-100 hover:bg-maroon-900">
-                    Stop camera
-                </button>
+        </div>
+
+        <div class="space-y-5 lg:col-span-2">
+            {{-- Result card --}}
+            <div id="result" aria-live="polite"
+                class="rounded-2xl border-2 border-dashed border-gray-300 bg-white p-6 text-center text-gray-500">
+                Press "Start camera" to begin scanning
+            </div>
+
+            {{-- Live counter --}}
+            <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                <div class="flex items-end justify-between gap-3">
+                    <div>
+                        <div class="text-sm font-medium text-gray-500">Checked in</div>
+                        <div class="text-3xl font-bold text-gray-900">
+                            <span id="count">{{ $checkedIn }}</span><span
+                                class="text-lg font-medium text-gray-400"> / {{ $expected }}</span>
+                        </div>
+                    </div>
+                    <a href="{{ route('events.attendees', $event) }}"
+                        class="text-sm font-semibold text-maroon-700 hover:underline">Live list &rarr;</a>
+                </div>
+                <div class="mt-3 h-2 overflow-hidden rounded-full bg-gray-100">
+                    <div id="progress" class="h-full rounded-full bg-maroon-700 transition-all duration-500"
+                        style="width: {{ $expected ? min(100, round(($checkedIn / $expected) * 100)) : 0 }}%"></div>
+                </div>
             </div>
         </div>
     </div>
 
     <script>
         const EXPECTED = @json($expected);
+        const LIVE_URL = @json(route('events.attendees', $event));
         const box = document.getElementById('result');
         const counter = document.getElementById('count');
         const progress = document.getElementById('progress');
@@ -88,43 +99,57 @@
         }
 
         function idle(text) {
-            box.className =
-                'rounded-2xl border-2 border-dashed border-maroon-200 bg-white p-6 text-center text-lg font-semibold text-gray-500';
+            box.className = 'rounded-2xl border-2 border-dashed border-gray-300 bg-white p-6 text-center text-gray-500';
             box.textContent = text;
         }
 
-        // Builds the banner with textContent (safe, no HTML injection from names)
+        // Builds the result card with textContent (safe: no HTML from names)
         function show(data, ok) {
-            let color, label;
-            if (!ok) {
-                color = 'bg-red-600';
-                label = 'Not accepted';
-            } else if (data.repeat) {
-                color = 'bg-sky-600';
-                label = 'Already scanned';
-            } else if (data.status === 'late') {
-                color = 'bg-amber-500';
-                label = 'Late';
-            } else {
-                color = 'bg-green-600';
-                label = 'On time';
-            }
+            const styles = {
+                ok: ['border-green-200 bg-green-50', 'text-green-700', 'Attendance recorded!',
+                    'bg-green-100 text-green-800'
+                ],
+                late: ['border-amber-200 bg-amber-50', 'text-amber-700', 'Checked in, but late',
+                    'bg-amber-100 text-amber-800'
+                ],
+                repeat: ['border-sky-200 bg-sky-50', 'text-sky-700', 'Already checked in', 'bg-sky-100 text-sky-800'],
+                error: ['border-red-200 bg-red-50', 'text-red-700', 'QR not accepted', ''],
+            };
+            const kind = !ok ? 'error' : data.repeat ? 'repeat' : data.status === 'late' ? 'late' : 'ok';
+            const [card, titleColor, title, pill] = styles[kind];
 
-            box.className = `rounded-2xl p-6 text-center text-white shadow-lg ${color}`;
+            // Phones: pops up over the bottom of the screen so the camera doesn't move
+            box.className =
+                `rounded-2xl border p-6 shadow-sm ${card} max-lg:fixed max-lg:inset-x-3 max-lg:bottom-20 max-lg:z-40 max-lg:max-h-[70vh] max-lg:overflow-y-auto max-lg:shadow-2xl`;
             box.replaceChildren();
-            const add = (text, cls) => {
-                const d = document.createElement('div');
-                d.className = cls;
-                d.textContent = text;
-                box.append(d);
+            const add = (parent, tag, text, cls) => {
+                const el = document.createElement(tag);
+                if (cls) el.className = cls;
+                if (text) el.textContent = text;
+                parent.append(el);
+                return el;
             };
 
-            add(label, 'text-sm font-bold uppercase tracking-widest opacity-90');
+            add(box, 'div', kind === 'error' ? '✕' : '✓', `text-3xl font-bold ${titleColor}`);
+            add(box, 'div', title, `mt-1 text-xl font-bold ${titleColor}`);
+
             if (ok && data.name) {
-                add(data.name, 'mt-1 text-3xl font-bold leading-tight');
-                if (data.section) add(data.section, 'opacity-90');
+                const student = add(box, 'div', '', 'mt-4 rounded-xl bg-white p-4 shadow-sm');
+                add(student, 'div', data.name, 'text-2xl font-bold text-gray-900');
+                if (data.section) add(student, 'div', data.section, 'text-sm text-gray-500');
+                const time = new Date().toLocaleTimeString([], {
+                    hour: 'numeric',
+                    minute: '2-digit'
+                });
+                add(student, 'span', `${data.status === 'late' ? 'Late' : 'On time'} · ${time}`,
+                    `mt-2 inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${pill}`);
             }
-            add(data.message ?? 'Something went wrong.', ok ? 'mt-2 text-sm opacity-80' : 'mt-1 text-xl font-semibold');
+            add(box, 'p', data.message ?? 'Something went wrong.', 'mt-3 text-sm text-gray-600');
+
+            const link = add(box, 'a', 'View live attendance',
+                'mt-4 block rounded-lg border border-gray-200 bg-white py-2 text-center text-sm font-semibold text-gray-700 hover:bg-gray-50'
+                );
+            link.href = LIVE_URL;
 
             if (data.total !== undefined) {
                 counter.textContent = data.total;
@@ -134,9 +159,9 @@
             beep(ok);
             navigator.vibrate?.(ok ? 100 : [100, 80, 100]);
 
-            // Go back to "ready" so staff know the next result is new
+            // Back to "ready" so staff know the next result is new
             clearTimeout(resetTimer);
-            resetTimer = setTimeout(() => idle('Ready, scan the next student'), 2500);
+            resetTimer = setTimeout(() => idle('Ready, scan the next student'), 3000);
         }
 
         async function onScan(token) {
