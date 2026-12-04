@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Http\Requests\EventRequest;
 use App\Models\Event;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class EventController extends Controller
@@ -13,17 +14,40 @@ class EventController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
+        $search = trim((string) $request->query('q'));
 
         $events = Event::visibleTo($user)
+            ->when($search !== '', function ($query) use ($search) {
+                $op = DB::getDriverName() === 'pgsql' ? 'ilike' : 'like'; // case-insensitive search
+                $query->where(fn ($q) => $q->where('title', $op, "%{$search}%")->orWhere('venue', $op, "%{$search}%"));
+            })
             ->with([
                 'creator',
                 // Load only this user's staff assignment, so the Scan button check needs no extra query per event
                 'staff' => fn ($q) => $q->where('users.id', $user->id),
             ])
-            ->orderBy('starts_at', 'desc')
-            ->paginate(10);
+                        ->orderBy('starts_at', 'desc')
+            ->paginate(10)
+            ->withQueryString();
 
-        return view('events.index', compact('events'));
+        return view('events.index', compact('events', 'search'));
+    }
+
+    // Event details: students see events meant for them (or ones they scan for), staff roles see all
+    public function show(Request $request, Event $event)
+    {
+        $user = $request->user();
+
+        $canSee = $user->role !== Role::Student->value
+            || Event::visibleTo($user)->whereKey($event->id)->exists()
+            || $event->staff()->where('users.id', $user->id)->exists();
+
+        abort_unless($canSee, 404);
+
+        $event->load('creator');
+        $attendance = $event->attendances()->where('user_id', $user->id)->first();
+
+        return view('events.show', compact('event', 'attendance'));
     }
 
     public function create()

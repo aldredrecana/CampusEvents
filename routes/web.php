@@ -28,6 +28,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Everyone logged in
     Route::get('/events', [EventController::class, 'index'])->name('events.index');
+    Route::get('/events/{event}', [EventController::class, 'show'])->whereNumber('event')->name('events.show');
 
     // Students
     Route::get('/my-qr', fn () => view('my-qr'))->name('my-qr');

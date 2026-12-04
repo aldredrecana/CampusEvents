@@ -1,116 +1,138 @@
+@php $manager = in_array(auth()->user()->role, ['admin', 'organizer']); @endphp
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-end justify-between gap-4">
             <div>
-                <h2 class="font-semibold">Events</h2>
-                <p class="text-sm text-gray-500">Seminars, assemblies and activities on campus.</p>
+                <h2>{{ $manager ? 'Bring campus together.' : 'Events for you.' }}</h2>
+                <p class="mt-1 text-sm text-gray-500">
+                    {{ $manager ? 'Plan events and manage attendance in one place.' : 'Seminars, assemblies and activities you are expected to attend.' }}
+                </p>
             </div>
-            @if (in_array(auth()->user()->role, ['admin', 'organizer']))
-                <div class="flex items-center gap-4">
+            @if ($manager)
+                <div class="flex items-center gap-3">
                     <a href="{{ route('events.archived') }}"
-                        class="text-sm font-medium text-maroon-700 hover:underline">Archived</a>
+                        class="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                        <x-icon name="archive" class="h-4 w-4" /> Archived
+                    </a>
                     <a href="{{ route('events.create') }}"
-                        class="rounded-md bg-maroon-700 px-4 py-2 text-sm font-semibold text-white hover:bg-maroon-800 focus:outline-none focus:ring-2 focus:ring-gold-400 focus:ring-offset-2">New
-                        event</a>
+                        class="inline-flex items-center gap-2 rounded-lg bg-maroon-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-maroon-800">
+                        <x-icon name="plus" class="h-4 w-4" /> Create event
+                    </a>
                 </div>
             @endif
         </div>
     </x-slot>
 
-    <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8" x-data="{ archiveUrl: '', archiveTitle: '' }"></div>
-    @if (session('success'))
-        <x-alert class="mb-4">{{ session('success') }}</x-alert>
-    @endif
+    <div class="mx-auto max-w-6xl space-y-4 px-4 sm:px-6 lg:px-8" x-data="{ archiveUrl: '', archiveTitle: '' }">
+        @if (session('success'))
+            <x-alert>{{ session('success') }}</x-alert>
+        @endif
 
-    <div class="overflow-x-auto rounded-xl border border-maroon-100 bg-white shadow-sm"></div>
-    <table class="min-w-full text-sm">
-        <thead class="bg-gray-50 text-left">
-            <tr>
-                <th class="p-3">Event</th>
-                <th class="p-3">When</th>
-                <th class="p-3">Status</th>
-                <th class="p-3"></th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse ($events as $event)
-                <tr class="border-t border-maroon-100 align-top">
-                    <td class="p-3">
-                        <div class="font-semibold text-maroon-900">{{ $event->title }}</div>
-                        <div class="text-xs text-gray-500">{{ $event->venue }}</div>
-                    </td>
-                    <td class="p-3 text-gray-700">
-                        @if ($event->starts_at->isSameDay($event->ends_at))
-                            <div>{{ $event->starts_at->format('M d, Y') }}</div>
-                            <div class="text-xs text-gray-500">{{ $event->starts_at->format('h:i A') }} to
-                                {{ $event->ends_at->format('h:i A') }}</div>
-                        @else
-                            <div>{{ $event->starts_at->format('M d, Y h:i A') }}</div>
-                            <div class="text-xs text-gray-500">until {{ $event->ends_at->format('M d, Y h:i A') }}
-                            </div>
-                        @endif
-                    </td>
-                    <td class="p-3">
-                        @if ($event->ends_at->isPast())
-                            <x-status-badge status="ended" />
-                        @elseif ($event->starts_at->isFuture())
-                            <x-status-badge status="upcoming" />
-                        @else
-                            <x-status-badge status="live" />
-                        @endif
-                    </td>
-                    <td class="p-3">
-                        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-                            @if ($event->canBeScannedBy(auth()->user()))
-                                <a href="{{ route('events.scan', $event) }}"
-                                    class="rounded-md bg-maroon-700 px-3 py-1 text-xs font-semibold text-white hover:bg-maroon-800">Scan</a>
-                                <a href="{{ route('events.attendees', $event) }}"
-                                    class="rounded-md border border-maroon-700 px-3 py-1 text-xs font-semibold text-maroon-700 hover:bg-maroon-50">Attendees</a>
-                            @endif
-                            @if ($event->canBeManagedBy(auth()->user()))
-                                <a href="{{ route('events.staff', $event) }}"
-                                    class="text-xs font-medium text-maroon-700 hover:underline">Staff</a>
-                                <a href="{{ route('events.edit', $event) }}"
-                                    class="text-xs font-medium text-maroon-700 hover:underline">Edit</a>
-                                <button type="button"
-                                    @click="archiveUrl = '{{ route('events.destroy', $event) }}'; archiveTitle = @js($event->title); $dispatch('open-modal', 'archive-event')"
-                                    class="text-xs font-medium text-red-700 hover:underline">Archive</button>
-                            @endif
-                        </div>
-                    </td>
-                </tr>
-            @empty
-                <tr>
-                    <td colspan="4" class="p-8 text-center text-gray-500">
+        <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+            {{-- Search --}}
+            <form method="GET" class="flex flex-wrap items-center gap-3 border-b border-gray-200 p-4">
+                <div class="relative min-w-0 flex-1">
+                    <x-icon name="search"
+                        class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                    <input type="search" name="q" value="{{ $search }}"
+                        placeholder="Search events or venues"
+                        class="w-full rounded-lg border-gray-200 bg-gray-50 pl-9 text-sm focus:border-maroon-600 focus:ring-maroon-600">
+                </div>
+                <span class="text-xs font-medium text-gray-500">{{ $events->total() }}
+                    {{ Str::plural('event', $events->total()) }}</span>
+            </form>
+
+            @if ($events->isEmpty())
+                <div class="p-10 text-center text-sm text-gray-500">
+                    @if ($search !== '')
+                        No events match "{{ $search }}". <a href="{{ route('events.index') }}"
+                            class="font-semibold text-maroon-700 hover:underline">Clear search</a>
+                    @else
                         No events yet.
-                        @if (in_array(auth()->user()->role, ['admin', 'organizer']))
+                        @if ($manager)
                             <a href="{{ route('events.create') }}"
-                                class="font-medium text-maroon-700 hover:underline">Create the first one.</a>
+                                class="font-semibold text-maroon-700 hover:underline">Create the
+                                first one.</a>
                         @endif
-                    </td>
-                </tr>
-            @endforelse
-        </tbody>
-    </table>
-    </div>
+                    @endif
+                </div>
+            @else
+                {{-- Computers: table --}}
+                <table class="hidden min-w-full text-sm md:table">
+                    <thead
+                        class="border-b border-gray-200 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+                        <tr>
+                            <th class="px-4 py-3">Event title</th>
+                            <th class="px-4 py-3">Date &amp; time</th>
+                            <th class="px-4 py-3">Venue</th>
+                            <th class="px-4 py-3">Status</th>
+                            <th class="px-4 py-3">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                        @foreach ($events as $event)
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-4 py-3">
+                                    <a href="{{ route('events.show', $event) }}"
+                                        class="font-semibold text-gray-900 hover:text-maroon-700">{{ $event->title }}</a>
+                                    <div class="text-xs text-gray-500">by {{ $event->creator?->name ?? 'Unknown' }}
+                                    </div>
+                                </td>
+                                <td class="px-4 py-3 text-gray-700">
+                                    <div>{{ $event->starts_at->format('M j, Y') }}</div>
+                                    <div class="text-xs text-gray-500">{{ $event->starts_at->format('g:i A') }} -
+                                        {{ $event->ends_at->format($event->starts_at->isSameDay($event->ends_at) ? 'g:i A' : 'M j, g:i A') }}
+                                    </div>
+                                </td>
+                                <td class="px-4 py-3 text-gray-700">{{ $event->venue }}</td>
+                                <td class="px-4 py-3"><x-status-badge :status="$event->statusKey()" /></td>
+                                <td class="px-4 py-3">
+                                    @include('events._actions')
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
 
-    {{-- One dialog shared by every Archive button --}}
-    <x-modal name="archive-event" maxWidth="md">
-        <form method="POST" :action="archiveUrl" class="p-6">
-            @csrf
-            @method('DELETE')
-            <h2 class="font-display text-xl font-semibold text-maroon-800">Archive this event?</h2>
-            <p class="mt-2 text-sm text-gray-600">
-                <span class="font-semibold text-gray-900" x-text="archiveTitle"></span> will move to Archived.
-                Attendance records are kept, and you can still view them.
-            </p>
-            <div class="mt-6 flex justify-end gap-3">
-                <x-secondary-button x-on:click="$dispatch('close')">Cancel</x-secondary-button>
-                <x-danger-button>Archive event</x-danger-button>
-            </div>
-        </form>
-    </x-modal>
+                {{-- Phones: cards --}}
+                <ul class="divide-y divide-gray-100 md:hidden">
+                    @foreach ($events as $event)
+                        <li class="p-4">
+                            <div class="flex items-start justify-between gap-3">
+                                <a href="{{ route('events.show', $event) }}" class="min-w-0">
+                                    <div class="font-semibold text-gray-900">{{ $event->title }}</div>
+                                    <div class="mt-0.5 text-xs text-gray-500">
+                                        {{ $event->starts_at->format('M j, g:i A') }}
+                                        &middot; {{ $event->venue }}</div>
+                                </a>
+                                <x-status-badge :status="$event->statusKey()" />
+                            </div>
+                            <div class="mt-3">@include('events._actions')</div>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </div>
 
-    <div class="mt-4">{{ $events->links() }}</div>
+        <div>{{ $events->links() }}</div>
+
+        {{-- One dialog shared by every Archive button --}}
+        @if ($manager)
+            <x-modal name="archive-event" maxWidth="md">
+                <form method="POST" :action="archiveUrl" class="p-6">
+                    @csrf
+                    @method('DELETE')
+                    <span class="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-bold uppercase text-red-700">Archive
+                        event</span>
+                    <h2 class="mt-3 text-xl font-bold text-gray-900">Archive <span x-text="archiveTitle"></span>?</h2>
+                    <p class="mt-2 text-sm text-gray-600">It moves to Archived. Attendance records are kept, and you can
+                        restore it anytime.</p>
+                    <div class="mt-6 flex justify-end gap-3">
+                        <x-secondary-button x-on:click="$dispatch('close')">Keep event</x-secondary-button>
+                        <x-danger-button>Archive event</x-danger-button>
+                    </div>
+                </form>
+            </x-modal>
+        @endif
     </div>
 </x-app-layout>
