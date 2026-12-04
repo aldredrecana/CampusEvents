@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Attendance;
 use App\Models\Event;
-use App\Models\User;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
@@ -26,36 +25,51 @@ class DashboardController extends Controller
                 ->limit(5)
                 ->get();
 
-            $attended = $user->attendances()->whereNotNull('checked_in_at');
-            $stats = [
-                'On time' => (clone $attended)->where('status', 'present')->count(),
-                'Late' => (clone $attended)->where('status', 'late')->count(),
-                'Upcoming' => $upcoming->count(),
-            ];
-
-            return view('dashboard', compact('user', 'upcoming', 'staffEvents', 'stats'));
+            return view('dashboard-student', compact('user', 'upcoming', 'staffEvents'));
         }
 
         // Admin sees all events, organizer sees only their own
         $events = Event::query()
             ->when($user->role !== 'admin', fn ($q) => $q->where('created_by', $user->id));
 
-        $upcoming = (clone $events)
+        $checkIns = Attendance::whereNotNull('checked_in_at')
+            ->whereIn('event_id', (clone $events)->select('id'));
+
+        $total = (clone $checkIns)->count();
+        $onTime = (clone $checkIns)->where('status', 'present')->count();
+        $late = (clone $checkIns)->where('status', 'late')->count();
+
+        $stats = [
+            'events' => (clone $events)->count(),
+            'upcoming' => (clone $events)->where('starts_at', '>', now())->count(),
+            'checkIns' => $total,
+            'onTimeRate' => $total ? round($onTime / $total * 100) : 0,
+            'lateRate' => $total ? round($late / $total * 100) : 0,
+        ];
+
+        // Chart: the 6 latest events that already started, oldest on the left
+        $chart = (clone $events)
+            ->where('starts_at', '<=', now())
+            ->withCount([
+                'attendances as on_time_count' => fn ($q) => $q->whereNotNull('checked_in_at')->where('status', 'present'),
+                'attendances as late_count' => fn ($q) => $q->whereNotNull('checked_in_at')->where('status', 'late'),
+            ])
+            ->orderByDesc('starts_at')
+            ->limit(6)
+            ->get()
+            ->reverse()
+            ->values();
+
+        // Still running now or starting later today
+        $today = (clone $events)
+            ->where('starts_at', '<=', now()->endOfDay())
             ->where('ends_at', '>=', now())
             ->withCount(['attendances as checked_in_count' => fn ($q) => $q->whereNotNull('checked_in_at')])
             ->orderBy('starts_at')
-            ->limit(5)
             ->get();
 
-        $stats = [
-            'Upcoming events' => (clone $events)->where('ends_at', '>=', now())->count(),
-            'Happening now' => (clone $events)->where('starts_at', '<=', now())->where('ends_at', '>=', now())->count(),
-            'Total check-ins' => Attendance::whereNotNull('checked_in_at')
-                ->whereIn('event_id', (clone $events)->select('id'))
-                ->count(),
-            'Students' => User::where('role', 'student')->count(),
-        ];
+        $next = (clone $events)->where('starts_at', '>', now()->endOfDay())->orderBy('starts_at')->first();
 
-        return view('dashboard', compact('user', 'upcoming', 'staffEvents', 'stats'));
+        return view('dashboard', compact('user', 'staffEvents', 'stats', 'chart', 'today', 'next'));
     }
 }
