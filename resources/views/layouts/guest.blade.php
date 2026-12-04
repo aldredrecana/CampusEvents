@@ -46,20 +46,30 @@
         </div>
 
         {{-- Right: the form --}}
-        <div class="flex flex-col items-center justify-center bg-gray-50 px-6 py-10">
-            <a href="{{ url('/') }}" class="mb-6 flex flex-col items-center lg:hidden">
-                <x-application-logo class="h-20 w-20" />
-                <span class="mt-2 font-bold text-maroon-800">CampusEvents</span>
-                <span class="text-xs text-gray-500">PUP Calauan Campus</span>
+        <div class="relative flex flex-col items-center justify-center overflow-hidden bg-gray-50 px-6 py-10">
+            {{-- Soft maroon glow behind the card --}}
+            <div
+                class="pointer-events-none absolute -top-32 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-maroon-200/40 blur-3xl">
+            </div>
+
+            {{-- Brand header for phones and tablets (the photo panel is hidden there) --}}
+            <a href="{{ url('/') }}" class="relative mb-6 flex flex-col items-center text-center lg:hidden">
+                <x-application-logo class="h-16 w-16" />
+                <span class="mt-3 text-xl font-bold text-maroon-700">CampusEvents</span>
+                <span
+                    class="mt-1 rounded-full bg-maroon-50 px-3 py-0.5 text-xs font-bold uppercase tracking-wider text-maroon-700">PUP
+                    Calauan Campus</span>
             </a>
 
-            <div class="w-full rounded-2xl border border-gray-200 bg-white px-6 py-7 shadow-sm sm:max-w-md sm:px-8">
+            <div
+                class="relative w-full rounded-2xl border border-gray-200 bg-white px-6 py-8 shadow-xl shadow-gray-200/60 sm:max-w-md sm:px-8">
                 {{ $slot }}
             </div>
 
-            <a href="{{ url('/') }}" class="mt-6 text-sm font-medium text-maroon-700 hover:underline">Back to the
-                home
-                page</a>
+            <a href="{{ url('/') }}"
+                class="relative mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 hover:text-maroon-700">
+                <x-icon name="back" class="h-4 w-4" /> Back to the home page
+            </a>
         </div>
     </div>
 </body>

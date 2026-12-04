@@ -1,59 +1,71 @@
 <x-guest-layout>
-    <!-- Session Status -->
+    <div class="mb-6">
+        <h1 class="text-2xl font-bold tracking-tight text-gray-900">Welcome back</h1>
+        <p class="mt-1 text-sm text-gray-500">Log in to see your events. Your account decides what you can do.</p>
+    </div>
+
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
-    <form method="POST" action="{{ route('login') }}">
+    <form method="POST" action="{{ route('login') }}" class="space-y-4" x-data="{ show: false }">
         @csrf
 
-        <h1 class="text-2xl font-bold tracking-tight text-gray-900">Welcome back</h1>
-        <p class="mb-5 mt-1 text-sm text-gray-500">Your account automatically determines your role.</p>
-
-        <!-- Email or student number -->
+        {{-- Email or student number --}}
         <div>
             <x-input-label for="email" value="Email or student number" />
-            <x-text-input id="email" class="mt-1 block w-full" type="text" name="email" :value="old('email')" required
-                autofocus autocomplete="username" placeholder="{{ config('campus.student_number_example') }}" />
+            <div class="relative mt-1">
+                <x-icon name="user"
+                    class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
+                <x-text-input id="email" class="block w-full pl-10" type="text" name="email" :value="old('email')"
+                    required autofocus autocomplete="username"
+                    placeholder="{{ config('campus.student_number_example') }}" />
+            </div>
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
-
-            <x-text-input id="password" class="mt-1 block w-full" type="password" name="password" required
-                autocomplete="current-password" />
-
+        {{-- Password with show/hide --}}
+        <div>
+            <div class="flex items-center justify-between">
+                <x-input-label for="password" value="Password" />
+                @if (Route::has('password.request'))
+                    <a href="{{ route('password.request') }}"
+                        class="text-xs font-semibold text-maroon-700 hover:underline">Forgot password?</a>
+                @endif
+            </div>
+            <div class="relative mt-1">
+                <x-icon name="lock"
+                    class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
+                <x-text-input id="password" class="block w-full pl-10 pr-16" x-bind:type="show ? 'text' : 'password'"
+                    type="password" name="password" required autocomplete="current-password" />
+                <button type="button" @click="show = !show"
+                    class="absolute right-2 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-xs font-semibold text-gray-500 hover:bg-gray-100"
+                    x-text="show ? 'Hide' : 'Show'">Show</button>
+            </div>
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
 
-        <!-- Remember Me -->
-        <div class="mt-4 block">
-            <label for="remember_me" class="inline-flex items-center">
-                <input id="remember_me" type="checkbox"
-                    class="rounded border-gray-300 text-maroon-600 shadow-sm focus:ring-maroon-500" name="remember">
-                <span class="ms-2 text-sm text-gray-600">{{ __('Remember me') }}</span>
-            </label>
-        </div>
+        <label for="remember_me" class="inline-flex items-center gap-2">
+            <input id="remember_me" type="checkbox" name="remember"
+                class="rounded border-gray-300 text-maroon-700 shadow-sm focus:ring-maroon-600">
+            <span class="text-sm text-gray-600">Keep me logged in</span>
+        </label>
 
-        <div class="mt-4 flex items-center justify-end">
-            @if (Route::has('password.request'))
-                <a class="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-maroon-500 focus:ring-offset-2"
-                    href="{{ route('password.request') }}">
-                    {{ __('Forgot your password?') }}
-                </a>
-            @endif
-
-            <x-primary-button class="ms-3">
-                {{ __('Log in') }}
-            </x-primary-button>
-        </div>
-
-        <div class="mt-6 border-t pt-4 text-center">
-            <p class="text-sm text-gray-600">Don't have an account yet?</p>
-            <a href="{{ route('register') }}"
-                class="mt-2 inline-flex items-center rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50">
-                Register
-            </a>
-        </div>
+        <button type="submit"
+            class="flex w-full items-center justify-center gap-2 rounded-lg bg-maroon-700 py-3 font-semibold text-white shadow-sm transition hover:bg-maroon-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:ring-offset-2">
+            Log in
+            <x-icon name="back" class="h-4 w-4 rotate-180" />
+        </button>
     </form>
+
+    <div class="my-6 flex items-center gap-3 text-xs font-medium uppercase tracking-wide text-gray-400">
+        <span class="h-px flex-1 bg-gray-200"></span> New to CampusEvents? <span class="h-px flex-1 bg-gray-200"></span>
+    </div>
+
+    <a href="{{ route('register') }}"
+        class="block w-full rounded-lg border border-gray-200 bg-white py-3 text-center font-semibold text-gray-700 transition hover:bg-gray-50">
+        Create a student account
+    </a>
+
+    <p class="mt-6 flex items-center justify-center gap-1.5 text-xs text-gray-400">
+        <x-icon name="lock" class="h-3.5 w-3.5" /> Secure attendance, without the paperwork.
+    </p>
 </x-guest-layout>
