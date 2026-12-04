@@ -26,7 +26,7 @@ class EventController extends Controller
                 // Load only this user's staff assignment, so the Scan button check needs no extra query per event
                 'staff' => fn ($q) => $q->where('users.id', $user->id),
             ])
-                        ->orderBy('starts_at', 'desc')
+            ->orderBy('starts_at', 'desc')
             ->paginate(10)
             ->withQueryString();
 

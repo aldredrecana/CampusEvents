@@ -5,11 +5,14 @@
     <form method="POST" action="{{ route('login') }}">
         @csrf
 
-        <!-- Email Address -->
+        <h1 class="text-2xl font-bold tracking-tight text-gray-900">Welcome back</h1>
+        <p class="mb-5 mt-1 text-sm text-gray-500">Your account automatically determines your role.</p>
+
+        <!-- Email or student number -->
         <div>
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="mt-1 block w-full" type="email" name="email" :value="old('email')" required
-                autofocus autocomplete="username" />
+            <x-input-label for="email" value="Email or student number" />
+            <x-text-input id="email" class="mt-1 block w-full" type="text" name="email" :value="old('email')" required
+                autofocus autocomplete="username" placeholder="{{ config('campus.student_number_example') }}" />
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 
