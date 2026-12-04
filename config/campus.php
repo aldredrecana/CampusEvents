@@ -12,7 +12,7 @@ return [
     'require_masterlist' => (bool) env('REQUIRE_MASTERLIST', false),
 
     // Edit this list to match the programs at your campus
-    'courses' => ['BSIT'],
+    'courses' => ['BSIT', 'BSENT', 'BTLED'],
 
     'checkin_opens_minutes_before' => 30,
 
