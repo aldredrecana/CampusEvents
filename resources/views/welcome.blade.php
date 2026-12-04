@@ -10,134 +10,142 @@
 
     <title>CampusEvents | PUP Calauan Campus</title>
 
-    <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
+    <link rel="icon" type="image/png" href="{{ asset('images/pup-logo.png') }}">
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800&display=swap" rel="stylesheet" />
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
-<body class="bg-white font-sans text-gray-900 antialiased">
+<body class="bg-gray-50 font-sans text-gray-900 antialiased">
 
     {{-- Top bar --}}
-    <header class="border-b-4 border-gold-400 bg-maroon-700">
-        <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+    <header class="sticky top-0 z-20 border-b border-gray-200 bg-white/90 backdrop-blur">
+        <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
             <a href="{{ url('/') }}" class="flex items-center gap-3">
                 <x-application-logo class="h-10 w-10" />
                 <span class="leading-tight">
-                    <span class="block font-bold text-white">CampusEvents</span>
-                    <span class="block text-[11px] text-gold-300">PUP Calauan Campus</span>
+                    <span class="block font-bold text-maroon-700">CampusEvents</span>
+                    <span class="block text-xs font-medium uppercase tracking-wide text-gray-500">PUP Calauan</span>
                 </span>
             </a>
-
-            <nav class="flex items-center gap-4 text-sm sm:gap-6">
-                <a href="#who-its-for" class="hidden text-maroon-100 hover:text-white sm:inline">Who it is for</a>
-                <a href="#how-it-works" class="hidden text-maroon-100 hover:text-white sm:inline">How it works</a>
-                <a href="{{ route('login') }}" class="font-medium text-white hover:text-gold-300">Log in</a>
+            <nav class="flex items-center gap-2 text-sm sm:gap-4">
+                <a href="#how-it-works" class="hidden font-medium text-gray-600 hover:text-gray-900 sm:inline">How it
+                    works</a>
+                <a href="{{ route('login') }}"
+                    class="rounded-lg px-3 py-2 font-semibold text-gray-700 hover:bg-gray-100">Log in</a>
                 <a href="{{ route('register') }}"
-                    class="rounded-md bg-gold-400 px-4 py-2 font-semibold text-maroon-900 hover:bg-gold-300 focus:outline-none focus:ring-2 focus:ring-white">Register</a>
+                    class="rounded-lg bg-maroon-700 px-4 py-2 font-semibold text-white shadow-sm hover:bg-maroon-800">Register</a>
             </nav>
         </div>
     </header>
 
-    {{-- Hero: text and buttons only, the photo is on the login and register pages --}}
-    <section class="bg-maroon-900">
-        <div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-            <h1 class="max-w-2xl font-display text-4xl font-bold leading-tight text-white sm:text-5xl lg:text-6xl">
-                Attendance for PUP Calauan events, taken with your phone.
+    {{-- Hero --}}
+    <section class="mx-auto grid max-w-6xl items-center gap-12 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-20">
+        <div>
+            <span
+                class="rounded-full bg-maroon-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-maroon-700">PUP
+                Calauan Campus</span>
+            <h1 class="mt-5 text-4xl font-extrabold tracking-tight text-gray-900 sm:text-5xl">
+                Your campus.<br><span class="text-maroon-700">Every moment counted.</span>
             </h1>
-            <p class="mt-5 max-w-xl text-lg leading-relaxed text-maroon-100">
-                Show your QR code at the entrance. Organizers see who came in as it happens, and you can check your own
-                record anytime.
+            <p class="mt-5 max-w-lg text-lg text-gray-600">
+                QR attendance for seminars, assemblies and org activities. Show your code at the entrance, and your
+                record is always one tap away.
             </p>
             <div class="mt-8 flex flex-wrap gap-3">
                 <a href="{{ route('login') }}"
-                    class="rounded-md bg-gold-400 px-6 py-3 font-semibold text-maroon-900 hover:bg-gold-300 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-maroon-900">Log
+                    class="rounded-lg bg-maroon-700 px-6 py-3 font-semibold text-white shadow-sm hover:bg-maroon-800">Log
                     in</a>
                 <a href="{{ route('register') }}"
-                    class="rounded-md border border-gold-400 px-6 py-3 font-semibold text-gold-300 hover:bg-maroon-800 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-maroon-900">Create
+                    class="rounded-lg border border-gray-200 bg-white px-6 py-3 font-semibold text-gray-700 hover:bg-gray-50">Create
                     an account</a>
+            </div>
+            <p class="mt-4 text-sm text-gray-500">Secure attendance, without the paperwork.</p>
+        </div>
+
+        {{-- Phone-style preview of the student pass --}}
+        <div class="mx-auto w-full max-w-xs">
+            <div class="rounded-[2rem] border border-gray-200 bg-white p-4 shadow-xl">
+                <div class="text-sm text-gray-500">Hello, Iskolar 👋</div>
+                <div class="mt-3 rounded-2xl bg-maroon-700 p-4 text-white">
+                    <div class="flex items-center gap-3">
+                        <span class="rounded-lg bg-white/10 p-2"><x-icon name="qr"
+                                class="h-6 w-6 text-gold-300" /></span>
+                        <div>
+                            <div class="font-semibold">Your campus pass</div>
+                            <div class="text-sm text-maroon-100">One QR. Every event.</div>
+                        </div>
+                    </div>
+                    <div class="mt-4 rounded-lg bg-white py-2 text-center text-sm font-semibold text-maroon-700">Show My
+                        QR</div>
+                </div>
+                <div class="mt-3 rounded-xl border border-gray-200 p-3">
+                    <div class="text-xs font-bold uppercase text-maroon-700">Today</div>
+                    <div class="text-sm font-semibold">Campus Leadership Summit</div>
+                    <div class="mt-1 flex items-center gap-1.5 text-xs text-gray-500"><x-icon name="history"
+                            class="h-3.5 w-3.5" />
+                        Late after 9:15 AM</div>
+                </div>
+                <div class="mt-3 flex items-center justify-between rounded-xl border border-green-200 bg-green-50 p-3">
+                    <div class="text-sm font-semibold text-green-800">Attendance recorded!</div>
+                    <x-icon name="check" class="h-5 w-5 text-green-700" />
+                </div>
             </div>
         </div>
     </section>
 
     {{-- Who it is for --}}
-    <section id="who-its-for" class="bg-white py-16">
-        <div class="mx-auto max-w-6xl px-6 lg:px-8">
-            <h2 class="font-display text-3xl font-semibold text-maroon-800">One system for the whole campus</h2>
-            <p class="mt-2 max-w-2xl text-gray-600">What you see depends on your role.</p>
-
-            <div class="mt-10 grid gap-10 md:grid-cols-3 md:gap-0 md:divide-x md:divide-maroon-100">
-                <div class="md:pr-8">
-                    <h3 class="font-display text-xl font-semibold text-maroon-700">Students</h3>
-                    <p class="mt-3 leading-relaxed text-gray-700">
-                        Register once with your student number, course and section. Open your QR code at the entrance,
-                        then see which events you attended, came late to, or missed.
-                    </p>
-                </div>
-                <div class="md:px-8">
-                    <h3 class="font-display text-xl font-semibold text-maroon-700">Organizers</h3>
-                    <p class="mt-3 leading-relaxed text-gray-700">
-                        Create an event for specific courses, year levels or sections. Scan students in at the gate, add
-                        gate staff, check someone in by hand when their phone dies, and download the attendance list as
-                        a CSV file.
-                    </p>
-                </div>
-                <div class="md:pl-8">
-                    <h3 class="font-display text-xl font-semibold text-maroon-700">Admins</h3>
-                    <p class="mt-3 leading-relaxed text-gray-700">
-                        Manage accounts and roles, upload the student masterlist, and see every event and check-in
-                        across the campus.
-                    </p>
-                </div>
+    <section class="border-y border-gray-200 bg-white py-16">
+        <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl font-bold tracking-tight text-gray-900">One system for the whole campus.</h2>
+            <p class="mt-2 text-gray-600">What you see depends on your role.</p>
+            <div class="mt-8 grid gap-4 md:grid-cols-3">
+                @foreach ([['qr', 'Students', 'Register once with your student number. Open your QR at the entrance, then see which events you attended, came late to, or missed.'], ['scan', 'Organizers', 'Create events for specific programs, years or sections. Scan students in, add gate staff, check someone in by hand, and export the list.'], ['users', 'Admins', 'Manage accounts and roles, upload the student masterlist, and see every event and check-in across the campus.']] as [$icon, $title, $text])
+                    <div class="rounded-xl border border-gray-200 bg-gray-50 p-6">
+                        <span class="inline-flex rounded-lg bg-maroon-50 p-2"><x-icon :name="$icon"
+                                class="h-6 w-6 text-maroon-700" /></span>
+                        <h3 class="mt-4 font-semibold text-gray-900">{{ $title }}</h3>
+                        <p class="mt-2 text-sm leading-relaxed text-gray-600">{{ $text }}</p>
+                    </div>
+                @endforeach
             </div>
         </div>
     </section>
 
-    {{-- How it works: a real sequence, so the numbers are meaningful --}}
-    <section id="how-it-works" class="bg-gold-50 py-16">
-        <div class="mx-auto max-w-6xl px-6 lg:px-8">
-            <h2 class="font-display text-3xl font-semibold text-maroon-800">How it works</h2>
-
-            <ol class="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-                <li class="border-t-4 border-maroon-700 pt-4">
-                    <div class="font-display text-5xl font-bold text-maroon-700">1</div>
-                    <h3 class="mt-2 font-semibold text-maroon-900">Register</h3>
-                    <p class="mt-1 leading-relaxed text-gray-700">
-                        Sign up with your email, student number, course and section, then verify your email.
-                    </p>
-                </li>
-                <li class="border-t-4 border-maroon-700 pt-4">
-                    <div class="font-display text-5xl font-bold text-maroon-700">2</div>
-                    <h3 class="mt-2 font-semibold text-maroon-900">Open your QR</h3>
-                    <p class="mt-1 leading-relaxed text-gray-700">
-                        Your code changes every 30 seconds and works only once, so a screenshot will not get anyone in.
-                    </p>
-                </li>
-                <li class="border-t-4 border-maroon-700 pt-4">
-                    <div class="font-display text-5xl font-bold text-maroon-700">3</div>
-                    <h3 class="mt-2 font-semibold text-maroon-900">Get scanned</h3>
-                    <p class="mt-1 leading-relaxed text-gray-700">
-                        Gate staff scan your code. If you arrive after the grace period, you are marked late
-                        automatically.
-                    </p>
-                </li>
-                <li class="border-t-4 border-maroon-700 pt-4">
-                    <div class="font-display text-5xl font-bold text-maroon-700">4</div>
-                    <h3 class="mt-2 font-semibold text-maroon-900">Check your record</h3>
-                    <p class="mt-1 leading-relaxed text-gray-700">
-                        My Attendance lists every event you attended, were late to, or missed.
-                    </p>
-                </li>
+    {{-- How it works --}}
+    <section id="how-it-works" class="py-16">
+        <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl font-bold tracking-tight text-gray-900">How it works</h2>
+            <ol class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                @foreach ([['Register', 'Sign up with your email, student number, program and section.'], ['Open your QR', 'Your code changes every 30 seconds and works only once, so screenshots will not work.'], ['Get scanned', 'Gate staff scan your code. After the grace period, you are marked late automatically.'], ['Check your record', 'History lists every event you attended, were late to, or missed.']] as $i => [$title, $text])
+                    <li class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+                        <span
+                            class="flex h-9 w-9 items-center justify-center rounded-full bg-maroon-700 font-bold text-white">{{ $i + 1 }}</span>
+                        <h3 class="mt-4 font-semibold text-gray-900">{{ $title }}</h3>
+                        <p class="mt-1 text-sm leading-relaxed text-gray-600">{{ $text }}</p>
+                    </li>
+                @endforeach
             </ol>
         </div>
     </section>
 
-    <footer class="bg-maroon-950 text-sm text-maroon-200">
+    {{-- Call to action --}}
+    <section class="px-4 pb-16 sm:px-6 lg:px-8">
+        <div class="mx-auto max-w-6xl rounded-2xl bg-maroon-700 p-8 text-white sm:p-10">
+            <div class="text-xs font-bold uppercase tracking-widest text-gold-300">Every check-in counts</div>
+            <div class="mt-2 text-2xl font-bold sm:text-3xl">Goodbye, paper sheets.</div>
+            <a href="{{ route('register') }}"
+                class="mt-6 inline-block rounded-lg bg-white px-6 py-3 font-semibold text-maroon-700 hover:bg-maroon-50">Get
+                started</a>
+        </div>
+    </section>
+
+    <footer class="border-t border-gray-200 bg-white">
         <div
-            class="mx-auto flex max-w-6xl flex-col gap-2 px-6 py-6 sm:flex-row sm:items-center sm:justify-between lg:px-8">
+            class="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-6 text-sm text-gray-500 sm:flex-row sm:justify-between sm:px-6 lg:px-8">
             <span>Polytechnic University of the Philippines, Calauan Campus</span>
-            <span class="text-gold-300">CampusEvents Attendance Monitoring System</span>
+            <span>CampusEvents Attendance Monitoring System</span>
         </div>
     </footer>
 </body>
