@@ -60,7 +60,7 @@ class AttendanceController extends Controller
             return response()->json(['message' => 'This code was already used.'], 422);
         }
 
-                // Was this student already checked in before this scan?
+        // Was this student already checked in before this scan?
         $alreadyIn = $event->attendances()
             ->where('user_id', $student->id)
             ->whereNotNull('checked_in_at')
