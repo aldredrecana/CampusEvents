@@ -99,4 +99,13 @@ class RedesignTest extends TestCase
         $this->actingAs($this->user('admin'))->get('/dashboard')->assertOk()->assertSee('Attendance per event');
         $this->actingAs($this->user('student'))->get('/dashboard')->assertOk()->assertSee('Your campus pass');
     }
+
+    public function test_logged_in_pages_are_not_cached_by_the_browser(): void
+    {
+        $this->actingAs($this->user('student'))->get('/dashboard')
+            ->assertOk()
+            ->assertHeader('Pragma', 'no-cache');
+
+        $this->assertStringContainsString('no-store', $this->get('/dashboard')->headers->get('Cache-Control'));
+    }
 }
