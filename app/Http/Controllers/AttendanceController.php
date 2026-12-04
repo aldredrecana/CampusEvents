@@ -26,7 +26,10 @@ class AttendanceController extends Controller
     {
         $this->authorizeOwner($request, $event);
 
-        return view('events.scan', compact('event'));
+        $checkedIn = $event->attendances()->whereNotNull('checked_in_at')->count();
+        $expected = $event->eligibleStudents()->count();
+
+        return view('events.scan', compact('event', 'checkedIn', 'expected'));
     }
 
     public function store(Request $request, Event $event)
@@ -57,8 +60,22 @@ class AttendanceController extends Controller
             return response()->json(['message' => 'This code was already used.'], 422);
         }
 
+                // Was this student already checked in before this scan?
+        $alreadyIn = $event->attendances()
+            ->where('user_id', $student->id)
+            ->whereNotNull('checked_in_at')
+            ->exists();
+
+        $message = $this->record($event, $student, $request->user(), 'qr');
+        $attendance = $event->attendances()->where('user_id', $student->id)->first();
+
         return response()->json([
-            'message' => $this->record($event, $student, $request->user(), 'qr'),
+            'message' => $message,
+            'name' => $student->name,
+            'section' => trim("{$student->course} {$student->year_level}-{$student->section}", ' -'),
+            'status' => $attendance?->status,
+            'repeat' => $alreadyIn,
+            'total' => $event->attendances()->whereNotNull('checked_in_at')->count(),
         ]);
     }
 
