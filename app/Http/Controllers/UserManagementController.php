@@ -3,10 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Role;
+use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 
 class UserManagementController extends Controller
@@ -63,15 +63,15 @@ class UserManagementController extends Controller
             'year_level' => $data['year_level'] ?? null,
             'section' => $section !== '' ? $section : null,
         ]);
+        $changes = array_keys($user->getDirty());
         $user->save();
 
-        if ($oldRole !== $user->role) {
-            Log::info('User role changed', [
-                'by' => $request->user()->id,
-                'user' => $user->id,
-                'from' => $oldRole,
-                'to' => $user->role,
-            ]);
+        if ($changes) {
+            $description = $oldRole !== $user->role
+                ? "Changed {$user->name}'s role from {$oldRole} to {$user->role}"
+                : "Updated {$user->name}'s ".implode(', ', str_replace('_', ' ', $changes));
+
+            ActivityLog::record('user.updated', $description, target: $user, details: ['changed' => $changes]);
         }
 
         return redirect()->route('admin.users.index')->with('success', "{$user->name} updated.");

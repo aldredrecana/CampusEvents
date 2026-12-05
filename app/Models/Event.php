@@ -35,6 +35,11 @@ class Event extends Model
         return $this->hasMany(Attendance::class);
     }
 
+    public function excuseRequests()
+    {
+        return $this->hasMany(ExcuseRequest::class);
+    }
+
     public function opensAt()
     {
         return $this->starts_at->copy()->subMinutes(config('campus.checkin_opens_minutes_before'));

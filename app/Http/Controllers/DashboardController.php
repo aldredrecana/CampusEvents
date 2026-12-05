@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Attendance;
 use App\Models\Event;
+use App\Models\ExcuseRequest;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
@@ -70,6 +71,13 @@ class DashboardController extends Controller
 
         $next = (clone $events)->where('starts_at', '>', now()->endOfDay())->orderBy('starts_at')->first();
 
-        return view('dashboard', compact('user', 'staffEvents', 'stats', 'chart', 'today', 'next'));
+        // Excuses waiting for a decision on this user's events (all events for admins)
+        $pendingExcuses = ExcuseRequest::where('status', 'pending')
+            ->whereIn('event_id', (clone $events)->select('id'))
+            ->with(['user', 'event'])
+            ->latest()
+            ->get();
+
+        return view('dashboard', compact('user', 'staffEvents', 'stats', 'chart', 'today', 'next', 'pendingExcuses'));
     }
 }

@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\MasterlistStudent;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 
 class MasterlistController extends Controller
 {
@@ -118,8 +118,7 @@ class MasterlistController extends Controller
             }
         });
 
-        Log::info('Masterlist imported', [
-            'by' => $request->user()->id,
+        ActivityLog::record('masterlist.imported', 'Imported '.count($rows).' student(s) into the masterlist', details: [
             'rows' => count($rows),
             'skipped' => count($errors),
             'synced_users' => $synced,

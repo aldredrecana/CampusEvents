@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Event;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -34,6 +35,7 @@ class EventStaffController extends Controller
         }
 
         $event->staff()->syncWithoutDetaching([$user->id]);
+        ActivityLog::record('staff.added', "Made {$user->name} gate staff for {$event->title}", $event, $user);
 
         return back()->with('success', "{$user->name} can now scan for this event.");
     }
@@ -43,6 +45,7 @@ class EventStaffController extends Controller
         $this->authorizeManage($request, $event);
 
         $event->staff()->detach($user->id);
+        ActivityLog::record('staff.removed', "Removed {$user->name} as gate staff for {$event->title}", $event, $user);
 
         return back()->with('success', 'Staff removed.');
     }

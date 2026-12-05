@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventStaffController;
+use App\Http\Controllers\ExcuseController;
 use App\Http\Controllers\MasterlistController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
@@ -34,6 +36,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/my-qr', fn () => view('my-qr'))->name('my-qr');
     Route::get('/my-qr/code', [AttendanceController::class, 'myCode'])->middleware('throttle:20,1')->name('my-qr.code');
     Route::get('/my-attendance', [AttendanceController::class, 'history'])->name('my-attendance');
+    Route::get('/my-attendance', [AttendanceController::class, 'history'])->name('my-attendance');
+    Route::post('/events/{event}/excuse', [ExcuseController::class, 'store'])->middleware('throttle:10,1')->name('events.excuse.store');
 
     // Scanning: the controller allows admin, the event's organizer, or assigned staff
     Route::get('/events/{event}/scan', [AttendanceController::class, 'scan'])->name('events.scan');
@@ -57,6 +61,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/events/{event}/staff/{user}', [EventStaffController::class, 'destroy'])->name('events.staff.destroy');
 
         Route::get('/events/{event}/export', [ReportController::class, 'event'])->name('events.export');
+        Route::get('/events/{event}/export', [ReportController::class, 'event'])->name('events.export');
+        Route::get('/events/{event}/export', [ReportController::class, 'event'])->name('events.export');
+        Route::get('/events/{event}/report', [ReportController::class, 'print'])->name('events.report');
+        Route::patch('/events/{event}/excuses/{excuse}', [ExcuseController::class, 'review'])->name('events.excuse.review');
     });
 
     // Admin only: user management
@@ -69,6 +77,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/masterlist', [MasterlistController::class, 'index'])->name('masterlist.index');
         Route::post('/masterlist', [MasterlistController::class, 'import'])->name('masterlist.import');
         Route::get('/masterlist/template', [MasterlistController::class, 'template'])->name('masterlist.template');
+        Route::get('/masterlist/template', [MasterlistController::class, 'template'])->name('masterlist.template');
+
+        Route::get('/activity', ActivityLogController::class)->name('activity');
     });
 });
 

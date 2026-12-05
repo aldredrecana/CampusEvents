@@ -84,6 +84,23 @@
             </div>
 
             <div class="space-y-6">
+
+                {{-- Excuses waiting for a decision --}}
+                @if ($pendingExcuses->isNotEmpty())
+                    <div class="rounded-xl border border-sky-200 bg-sky-50 p-5">
+                        <h3 class="font-semibold text-gray-900">{{ $pendingExcuses->count() }} excuse
+                            {{ Str::plural('request', $pendingExcuses->count()) }} waiting</h3>
+                        <ul class="mt-2 space-y-2 text-sm">
+                            @foreach ($pendingExcuses->take(4) as $x)
+                                <li>
+                                    <a href="{{ route('events.attendees', $x->event_id) }}#excuses"
+                                        class="font-semibold text-sky-800 hover:underline">{{ $x->user->name }}</a>
+                                    <span class="text-gray-600">&middot; {{ $x->event->title }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
                 {{-- Happening today --}}
                 <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                     <div class="flex items-center justify-between">

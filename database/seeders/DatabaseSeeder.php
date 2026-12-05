@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Attendance;
 use App\Models\Event;
+use App\Models\ExcuseRequest;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -47,7 +48,13 @@ class DatabaseSeeder extends Seeder
 
         $this->attend($past, $students[0], $organizer, 'present', 5);
         $this->attend($past, $students[1], $organizer, 'late', 25);
-        // students[2] did not attend, so they show as Absent
+        // students[2] did not attend, so they show as Absent.
+        // They sent an excuse that is waiting for the organizer (shows on the organizer's dashboard)
+        ExcuseRequest::updateOrCreate(
+            ['event_id' => $past->id, 'user_id' => $students[2]->id],
+            ['reason' => 'I had a fever that day and stayed home. I can show a medical certificate.',
+                'status' => 'pending', 'reviewed_by' => null, 'reviewed_at' => null, 'review_note' => null],
+        );
 
         $this->attend($live, $students[0], $organizer, 'present', -15);
 
@@ -67,6 +74,11 @@ class DatabaseSeeder extends Seeder
         // role and email_verified_at are not mass-assignable, so they are set directly
         $user->role = $role;
         $user->email_verified_at ??= now();
+
+        // New demo accounts are dated a month back, so past demo events count them as expected
+        if ($user->wasRecentlyCreated) {
+            $user->created_at = now()->subMonth();
+        }
         $user->save();
 
         return $user;

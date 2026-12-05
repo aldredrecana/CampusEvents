@@ -24,7 +24,8 @@ CampusEvents replaces paper attendance sheets at seminars, assemblies, and org a
 
 - Register with student number, course, year level, and section
 - **My QR**: a personal code that changes every 30 seconds and works only once (screenshots can't be shared)
-- **My Attendance**: on-time, late, and missed events
+- **My Attendance**: on-time, late, excused, and missed events
+- **Excuse requests**: explain a missed event; the organizer approves or rejects it
 - Dashboard with upcoming events
 
 ### Organizers
@@ -35,6 +36,8 @@ CampusEvents replaces paper attendance sheets at seminars, assemblies, and org a
 - Live attendees page: expected, present, late, and absent counts
 - Manual check-in by student number, with a required reason that is logged
 - CSV export for Excel (handles names like "Peña" and blocks spreadsheet formula tricks)
+- **Printable attendance report** with the PUP header and signature lines (Print / Save as PDF)
+- Approve or reject students' excuse requests
 
 ### Gate staff
 
@@ -45,6 +48,8 @@ CampusEvents replaces paper attendance sheets at seminars, assemblies, and org a
 
 - Everything organizers can do, for all events
 - Manage users and change roles
+- Import the student masterlist from the registrar (CSV)
+- **Activity log**: who removed a check-in, approved an excuse, changed a role, and when
 
 ---
 
@@ -110,6 +115,10 @@ erDiagram
     USERS ||--o{ ATTENDANCES : "scans (scanned_by)"
     EVENTS ||--o{ EVENT_STAFF : "has gate staff"
     USERS ||--o{ EVENT_STAFF : "assigned as staff"
+    EVENTS ||--o{ EXCUSE_REQUESTS : "has"
+    USERS ||--o{ EXCUSE_REQUESTS : "sends"
+    USERS ||--o{ ACTIVITY_LOGS : "does"
+    USERS ||--o{ PERSONAL_ACCESS_TOKENS : "API tokens"
 
     USERS {
         bigint id PK
@@ -157,6 +166,37 @@ erDiagram
         bigint id PK
         bigint event_id FK
         bigint user_id FK
+    }
+
+        EXCUSE_REQUESTS {
+        bigint id PK
+        bigint event_id FK
+        bigint user_id FK
+        text reason
+        string status "pending | approved | rejected"
+        bigint reviewed_by FK
+        datetime reviewed_at
+        string review_note
+    }
+
+    ACTIVITY_LOGS {
+        bigint id PK
+        bigint user_id FK "who did it"
+        string action "e.g. checkin.removed"
+        bigint event_id FK
+        bigint target_user_id FK
+        string description
+        json details "reason, old/new values"
+        datetime created_at
+    }
+
+    PERSONAL_ACCESS_TOKENS {
+        bigint id PK
+        string tokenable_type
+        bigint tokenable_id "user"
+        string name "device name"
+        string token "SHA-256 hash"
+        datetime expires_at
     }
 ```
 
@@ -225,6 +265,41 @@ php artisan serve --env=demo
 
 ---
 
+## REST API
+
+Other systems (a mobile app, a scanner device, the registrar's system) can use CampusEvents through a JSON API.
+It follows exactly the same rules as the website: the same visibility, permissions (`EventPolicy`), and check-in logic (`CheckInService`).
+
+**Login:** tokens from [Laravel Sanctum](https://laravel.com/docs/sanctum). Send the token on every request:
+
+```
+Authorization: Bearer <token>
+Accept: application/json
+```
+
+| Method | Address                       | Who can use it               | What it does                                                      |
+| ------ | ----------------------------- | ---------------------------- | ----------------------------------------------------------------- |
+| POST   | `/api/login`                  | anyone                       | Email or student number + password → token (expires after 7 days) |
+| GET    | `/api/me`                     | logged in                    | The account of this token                                         |
+| POST   | `/api/logout`                 | logged in                    | Deletes this token                                                |
+| GET    | `/api/events`                 | logged in                    | Events this user can see (`?status=upcoming`, `live`, `ended`)    |
+| GET    | `/api/events/{id}`            | logged in                    | One event, with check-in and late times                           |
+| GET    | `/api/events/{id}/attendance` | organizer, admin, gate staff | Every expected student with On time / Late / Excused / Absent     |
+| POST   | `/api/events/{id}/scan`       | organizer, admin, gate staff | Record a student's QR code (same one-time rule as the website)    |
+
+Errors: `401` no or expired token, `403` not allowed, `404` not found, `422` invalid input or QR code, `429` too many requests.
+
+**Try it:** import `docs/CampusEvents.postman_collection.json` into Postman and run **1. Log in** first (it saves the token for the other requests).
+
+PowerShell example:
+
+```powershell
+$login = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/login -Body @{ login = 'organizer@demo.test'; password = 'password' }
+Invoke-RestMethod -Uri http://127.0.0.1:8000/api/events -Headers @{ Authorization = "Bearer $($login.token)"; Accept = 'application/json' }
+```
+
+---
+
 ## Tests and formatting
 
 ```powershell
@@ -246,3 +321,6 @@ npm run format:check      # check only
 
 - Import the official student masterlist from the registrar (CSV)
 - REST API so other school systems can read event attendance
+- Mobile scanner app that uses the REST API
+- Email or SMS reminders through an email/SMS API service (Railway's free plan blocks direct email sending)
+- Single sign-on with PUP student accounts
