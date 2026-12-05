@@ -22,6 +22,32 @@
                     My QR</a>
             </div>
 
+            {{-- My attendance --}}
+            <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-semibold text-gray-900">My attendance</h3>
+                    <a href="{{ route('my-attendance') }}"
+                        class="text-sm font-semibold text-maroon-700 hover:underline">History</a>
+                </div>
+                @if ($summary['rate'] === null)
+                    <p class="mt-2 text-sm text-gray-500">No finished events yet. Your attendance rate will show here
+                        after your first event.</p>
+                @else
+                    <div class="mt-2 text-4xl font-bold tracking-tight text-maroon-700">{{ $summary['rate'] }}%</div>
+                    <div class="mt-2 h-2 overflow-hidden rounded-full bg-gray-100">
+                        <div class="h-full rounded-full bg-maroon-700" style="width: {{ $summary['rate'] }}%"></div>
+                    </div>
+                @endif
+                <div class="mt-4 grid grid-cols-4 gap-2 text-center">
+                    @foreach ([['On time', $summary['on_time'], 'text-green-700'], ['Late', $summary['late'], 'text-amber-600'], ['Excused', $summary['excused'], 'text-sky-700'], ['Missed', $summary['missed'], 'text-red-700']] as [$label, $value, $color])
+                        <div class="rounded-lg bg-gray-50 py-2">
+                            <div class="text-lg font-bold {{ $color }}">{{ $value }}</div>
+                            <div class="text-[11px] font-medium text-gray-500">{{ $label }}</div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
             {{-- Gate duty --}}
             @if ($staffEvents->isNotEmpty())
                 <div class="rounded-2xl border border-gold-200 bg-gold-50 p-5">
@@ -68,7 +94,11 @@
                                 </div>
                                 <div class="mt-1 font-semibold text-gray-900">{{ $e->title }}</div>
                             </div>
-                            @if ($e->statusKey() === 'live')
+                            @if ($checkedInIds->contains($e->id))
+                                <span
+                                    class="inline-flex items-center gap-1 rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-semibold text-green-700 ring-1 ring-inset ring-green-600/20">&check;
+                                    You're checked in</span>
+                            @elseif ($e->statusKey() === 'live')
                                 <x-status-badge status="live" />
                             @endif
                         </div>
