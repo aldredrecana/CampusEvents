@@ -61,6 +61,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::get('/events/{event}/export', [ReportController::class, 'event'])->name('events.export');
         Route::get('/events/{event}/export', [ReportController::class, 'event'])->name('events.export');
+        Route::get('/events/{event}/export', [ReportController::class, 'event'])->name('events.export');
+        Route::get('/events/{event}/report', [ReportController::class, 'print'])->name('events.report');
         Route::patch('/events/{event}/excuses/{excuse}', [ExcuseController::class, 'review'])->name('events.excuse.review');
     });
 

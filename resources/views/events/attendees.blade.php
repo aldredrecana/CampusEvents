@@ -21,6 +21,10 @@
                     <x-icon name="scan" class="h-4 w-4" /> Open scanner
                 </a>
                 @if ($canManage)
+                    <a href="{{ route('events.report', $event) }}" target="_blank"
+                        class="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                        <x-icon name="report" class="h-4 w-4" /> Print report
+                    </a>
                     <a href="{{ route('events.export', $event) }}"
                         class="inline-flex items-center gap-2 rounded-lg bg-maroon-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-maroon-800">
                         <x-icon name="download" class="h-4 w-4" /> Export CSV
