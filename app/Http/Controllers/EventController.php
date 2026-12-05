@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\Role;
 use App\Http\Requests\EventRequest;
+use App\Models\ActivityLog;
 use App\Models\Event;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -84,6 +85,7 @@ class EventController extends Controller
     {
         Gate::authorize('manage', $event);
         $event->delete();
+        ActivityLog::record('event.archived', "Archived {$event->title}", $event);
 
         return redirect()->route('events.index')->with('success', 'Event archived.');
     }
@@ -104,6 +106,7 @@ class EventController extends Controller
     {
         Gate::authorize('manage', $event);
         $event->restore();
+        ActivityLog::record('event.restored', "Restored {$event->title}", $event);
 
         return redirect()->route('events.index')->with('success', 'Event restored.');
     }

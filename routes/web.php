@@ -1,5 +1,5 @@
 <?php
-
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EventController;
@@ -69,6 +69,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/masterlist', [MasterlistController::class, 'index'])->name('masterlist.index');
         Route::post('/masterlist', [MasterlistController::class, 'import'])->name('masterlist.import');
         Route::get('/masterlist/template', [MasterlistController::class, 'template'])->name('masterlist.template');
+        Route::get('/masterlist/template', [MasterlistController::class, 'template'])->name('masterlist.template');
+
+        Route::get('/activity', ActivityLogController::class)->name('activity');
     });
 });
 
