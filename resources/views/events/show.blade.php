@@ -10,6 +10,10 @@
             <x-icon name="back" class="h-4 w-4" /> Back
         </a>
 
+        @if (session('success'))
+            <x-alert>{{ session('success') }}</x-alert>
+        @endif
+
         <div class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
             <div class="flex flex-wrap items-center gap-2">
                 <span
@@ -62,10 +66,47 @@
                             &middot; {{ $attendance->status === 'late' ? 'Late' : 'On time' }}</div>
                     </div>
                 @elseif ($status === 'ended')
-                    <div class="mt-4 rounded-xl border border-red-200 bg-red-50 p-4">
-                        <div class="font-semibold text-red-800">You were not checked in</div>
-                        <div class="mt-0.5 text-sm text-red-700">This event has ended.</div>
-                    </div>
+                    @if ($excuse?->status === 'approved')
+                        <div class="mt-4 rounded-xl border border-sky-200 bg-sky-50 p-4">
+                            <div class="font-semibold text-sky-800">Excused</div>
+                            <div class="mt-0.5 text-sm text-sky-700">Your excuse was accepted, so this absence is not
+                                counted.</div>
+                        </div>
+                    @else
+                        <div class="mt-4 rounded-xl border border-red-200 bg-red-50 p-4">
+                            <div class="font-semibold text-red-800">You were not checked in</div>
+                            <div class="mt-0.5 text-sm text-red-700">This event has ended.</div>
+                        </div>
+                    @endif
+
+                    {{-- Excuse: send one, or see what happened to it --}}
+                    @if ($excuse)
+                        <div class="mt-3 rounded-xl border border-gray-200 p-4 text-sm">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-semibold text-gray-900">Your excuse</span>
+                                <x-status-badge :status="['approved' => 'excused', 'pending' => 'pending', 'rejected' => 'absent'][
+                                    $excuse->status
+                                ]" />
+                            </div>
+                            <p class="mt-1 text-gray-600">{{ $excuse->reason }}</p>
+                            @if ($excuse->status === 'rejected')
+                                <p class="mt-1 font-semibold text-red-700">Not
+                                    accepted{{ $excuse->review_note ? ': ' . $excuse->review_note : '.' }}</p>
+                            @endif
+                        </div>
+                    @else
+                        <form method="POST" action="{{ route('events.excuse.store', $event) }}"
+                            class="mt-3 rounded-xl border border-gray-200 p-4">
+                            @csrf
+                            <label for="reason" class="text-sm font-semibold text-gray-900">Explain your
+                                absence</label>
+                            <textarea id="reason" name="reason" rows="3" required minlength="10" maxlength="500"
+                                placeholder="e.g. I was sick and have a medical certificate."
+                                class="mt-2 block w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-maroon-600 focus:ring-maroon-600">{{ old('reason') }}</textarea>
+                            <x-input-error :messages="$errors->get('reason')" class="mt-2" />
+                            <div class="mt-3 flex justify-end"><x-primary-button>Send excuse</x-primary-button></div>
+                        </form>
+                    @endif
                 @else
                     <div class="mt-4 rounded-xl border border-gold-200 bg-gold-50 p-4">
                         <div class="font-semibold text-gray-900">Not checked in yet</div>

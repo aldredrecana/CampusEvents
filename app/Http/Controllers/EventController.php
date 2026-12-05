@@ -47,8 +47,9 @@ class EventController extends Controller
 
         $event->load('creator');
         $attendance = $event->attendances()->where('user_id', $user->id)->first();
+        $excuse = $event->excuseRequests()->where('user_id', $user->id)->first();
 
-        return view('events.show', compact('event', 'attendance'));
+        return view('events.show', compact('event', 'attendance', 'excuse'));
     }
 
     public function create()

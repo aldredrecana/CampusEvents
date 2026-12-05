@@ -56,6 +56,9 @@
             <div class="rounded-xl border border-red-200 bg-red-50 p-4">
                 <div class="text-sm font-medium text-red-800">{{ $ended ? 'Absent' : 'Not yet in' }}</div>
                 <div class="mt-1 text-3xl font-bold text-red-700">{{ $absent }}</div>
+                @if ($excused)
+                    <div class="text-xs font-medium text-sky-700">+ {{ $excused }} excused</div>
+                @endif
             </div>
         </div>
 
@@ -184,7 +187,11 @@
                     <ul class="mt-3 max-h-72 divide-y divide-gray-100 overflow-y-auto text-sm">
                         @forelse ($absentees as $s)
                             <li class="flex items-center justify-between gap-3 py-2">
-                                <span class="font-medium text-gray-900">{{ $s->name }}</span>
+                                <span class="font-medium text-gray-900">{{ $s->name }}
+                                    @if ($excusedIds->contains($s->id))
+                                        <x-status-badge status="excused" class="ms-1" />
+                                    @endif
+                                </span>
                                 <span class="text-xs text-gray-500">{{ $s->student_number ?? '-' }} &middot;
                                     {{ $s->course }}
                                     {{ $s->year_level }}-{{ $s->section }}</span>
@@ -195,6 +202,51 @@
                     </ul>
                 </div>
             </div>
+
+            @if ($canManage && $excuses->isNotEmpty())
+                <div id="excuses" class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                    <h3 class="font-semibold text-gray-900">Excuse requests
+                        <span class="text-gray-400">({{ $excuses->where('status', 'pending')->count() }} waiting)</span>
+                    </h3>
+                    <ul class="mt-3 divide-y divide-gray-100">
+                        @foreach ($excuses as $x)
+                            <li class="py-3">
+                                <div class="flex flex-wrap items-start justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <div class="font-semibold text-gray-900">{{ $x->user->name }}
+                                            <span class="font-normal text-gray-500">&middot;
+                                                {{ $x->user->student_number }}</span>
+                                        </div>
+                                        <p class="mt-1 text-sm text-gray-600">{{ $x->reason }}</p>
+                                        <div class="mt-1 text-xs text-gray-400">Sent {{ $x->created_at->diffForHumans() }}
+                                            @if ($x->reviewer)
+                                                &middot; {{ ucfirst($x->status) }} by
+                                                {{ $x->reviewer->name }}{{ $x->review_note ? ': ' . $x->review_note : '' }}
+                                            @endif
+                                        </div>
+                                    </div>
+                                    @if ($x->status === 'pending')
+                                        <form method="POST" action="{{ route('events.excuse.review', [$event, $x]) }}"
+                                            class="flex flex-wrap items-center gap-2" x-data="{ note: '' }">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="text" name="review_note" x-model="note" maxlength="255"
+                                                placeholder="Note (optional)"
+                                                class="w-40 rounded-lg border-gray-200 bg-gray-50 text-sm focus:border-maroon-600 focus:ring-maroon-600">
+                                            <button name="decision" value="approved"
+                                                class="rounded-lg bg-green-600 px-3 py-2 text-xs font-semibold text-white hover:bg-green-700">Approve</button>
+                                            <button name="decision" value="rejected"
+                                                class="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50">Reject</button>
+                                        </form>
+                                    @else
+                                        <x-status-badge :status="$x->status === 'approved' ? 'excused' : 'absent'" />
+                                    @endif
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
 
             <div
                 class="flex flex-wrap justify-between gap-2 rounded-xl border border-gold-200 bg-gold-50 px-4 py-3 text-sm">
