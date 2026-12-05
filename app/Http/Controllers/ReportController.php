@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
+use App\Support\AttendanceSheet;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -13,22 +14,7 @@ class ReportController extends Controller
     {
         Gate::authorize('manage', $event);
 
-        $attendances = $event->attendances()->with(['user', 'scanner'])->get()->keyBy('user_id');
-        $students = $event->eligibleStudents()->orderBy('section')->orderBy('name')->get();
-        $ended = $event->ends_at->isPast();
-
-        $rows = [];
-
-        foreach ($students as $student) {
-            $rows[] = $this->row($student, $attendances->get($student->id), $ended);
-        }
-
-        // Anyone checked in who is no longer in the audience (for example, the audience was edited later)
-        foreach ($attendances as $userId => $attendance) {
-            if ($attendance->checked_in_at && ! $students->contains('id', $userId)) {
-                $rows[] = $this->row($attendance->user, $attendance, $ended);
-            }
-        }
+        $rows = array_map(fn ($r) => $this->row($r), AttendanceSheet::rows($event));
 
         $filename = Str::slug($event->title).'-attendance.csv';
 
@@ -50,10 +36,22 @@ class ReportController extends Controller
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    private function row($student, $attendance, bool $ended): array
+    // Printable report (Print / Save as PDF from the browser)
+    public function print(Request $request, Event $event)
     {
-        $checkedIn = $attendance && $attendance->checked_in_at;
-        $status = $checkedIn ? ucfirst($attendance->status) : ($ended ? 'Absent' : 'Not yet in');
+        Gate::authorize('manage', $event);
+
+        $event->load('creator');
+        $rows = AttendanceSheet::rows($event);
+        $counts = AttendanceSheet::counts($rows);
+
+        return view('events.report-print', compact('event', 'rows', 'counts'));
+    }
+
+    private function row(array $r): array
+    {
+        ['student' => $student, 'attendance' => $attendance, 'status' => $status] = $r;
+        $checkedIn = (bool) $attendance;
 
         return [
             $this->safe($student->student_number),

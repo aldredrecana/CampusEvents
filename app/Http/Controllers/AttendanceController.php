@@ -5,14 +5,14 @@ namespace App\Http\Controllers;
 use App\Enums\AttendanceStatus;
 use App\Enums\Role;
 use App\Http\Requests\ManualCheckInRequest;
+use App\Models\ActivityLog;
 use App\Models\Attendance;
 use App\Models\Event;
 use App\Models\User;
+use App\Services\CheckInService;
 use App\Support\QrToken;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Log;
 
 class AttendanceController extends Controller
 {
@@ -32,55 +32,18 @@ class AttendanceController extends Controller
         return view('events.scan', compact('event', 'checkedIn', 'expected'));
     }
 
-    public function store(Request $request, Event $event)
+    public function store(Request $request, Event $event, CheckInService $checkIns)
     {
         $this->authorizeOwner($request, $event);
         $request->validate(['token' => ['required', 'string']]);
 
-        $data = QrToken::resolve($request->token);
-        if (! $data) {
-            return response()->json(['message' => 'Invalid or expired QR code. Wait for the student\'s fresh code.'], 422);
-        }
+        [$status, $body] = $checkIns->scan($event, $request->token, $request->user());
 
-        $student = User::find($data['user_id']);
-        if (! $student) {
-            return response()->json(['message' => 'Student not found.'], 404);
-        }
-
-        if (! $event->isScanOpen()) {
-            return response()->json(['message' => 'Scanning is not open for this event right now.'], 422);
-        }
-
-        if (! $event->isEligible($student)) {
-            return response()->json(['message' => "{$student->name} is not on the list for this event."], 403);
-        }
-
-        // One-time use: a code that was already scanned is rejected
-        if (! Cache::add('qr_used:'.$data['nonce'], true, config('campus.qr_ttl_seconds') + 60)) {
-            return response()->json(['message' => 'This code was already used.'], 422);
-        }
-
-        // Was this student already checked in before this scan?
-        $alreadyIn = $event->attendances()
-            ->where('user_id', $student->id)
-            ->whereNotNull('checked_in_at')
-            ->exists();
-
-        $message = $this->record($event, $student, $request->user(), 'qr');
-        $attendance = $event->attendances()->where('user_id', $student->id)->first();
-
-        return response()->json([
-            'message' => $message,
-            'name' => $student->name,
-            'section' => trim("{$student->course} {$student->year_level}-{$student->section}", ' -'),
-            'status' => $attendance?->status,
-            'repeat' => $alreadyIn,
-            'total' => $event->attendances()->whereNotNull('checked_in_at')->count(),
-        ]);
+        return response()->json($body, $status);
     }
 
     // ManualCheckInRequest already checked permission and validated the input
-    public function manual(ManualCheckInRequest $request, Event $event)
+    public function manual(ManualCheckInRequest $request, Event $event, CheckInService $checkIns)
     {
         $student = User::where('student_number', $request->student_number)->first();
 
@@ -96,7 +59,9 @@ class AttendanceController extends Controller
             return back()->withErrors(['student_number' => "{$student->name} is not on the list for this event."])->withInput();
         }
 
-        $message = $this->record($event, $student, $request->user(), 'manual', $request->note);
+        $message = $checkIns->record($event, $student, $request->user(), 'manual', $request->note);
+
+        ActivityLog::record('checkin.manual', "Checked in {$student->name} by hand", $event, $student, ['reason' => $request->note]);
 
         return back()->with('success', $message);
     }
@@ -120,9 +85,16 @@ class AttendanceController extends Controller
         $expected = $event->eligibleStudents()->count();
         $present = $attendances->where('status', AttendanceStatus::Present->value)->count();
         $late = $attendances->where('status', AttendanceStatus::Late->value)->count();
-        $absent = $absentees->count();
 
-        return view('events.attendees', compact('event', 'attendances', 'absentees', 'expected', 'present', 'late', 'absent'));
+        // Excuse requests: approved ones don't count as absent
+        $excuses = $event->excuseRequests()->with(['user', 'reviewer'])->latest()->get();
+        $excusedIds = $excuses->where('status', 'approved')->pluck('user_id');
+        $excused = $absentees->whereIn('id', $excusedIds)->count();
+        $absent = $absentees->count() - $excused;
+
+        return view('events.attendees', compact(
+            'event', 'attendances', 'absentees', 'expected', 'present', 'late', 'absent', 'excused', 'excuses', 'excusedIds'
+        ));
     }
 
     // Organizer/admin: remove a wrong check-in (gate staff cannot do this)
@@ -135,60 +107,16 @@ class AttendanceController extends Controller
 
         $attendance->load('user');
 
-        // Kept in storage/logs/laravel.log so every removal can be traced
-        Log::warning('Check-in removed', [
-            'event' => $event->id,
-            'student' => $attendance->user_id,
-            'student_number' => $attendance->user?->student_number,
-            'checked_in_at' => $attendance->checked_in_at?->toDateTimeString(),
-            'status' => $attendance->status,
-            'removed_by' => $request->user()->id,
+        // Saved in the activity log so every removal can be traced (Admin > Activity log)
+        ActivityLog::record('checkin.removed', "Removed the check-in of {$attendance->user?->name}", $event, $attendance->user, [
             'reason' => $request->reason,
+            'checked_in_at' => $attendance->checked_in_at?->format('M j, Y g:i A'),
+            'status' => $attendance->status,
         ]);
 
         $attendance->delete();
 
         return back()->with('success', "Check-in of {$attendance->user?->name} was removed.");
-    }
-
-    private function record(Event $event, User $student, User $scanner, string $source, ?string $note = null): string
-    {
-        $attendance = Attendance::createOrFirst([
-            'event_id' => $event->id,
-            'user_id' => $student->id,
-        ]);
-
-        if (! $attendance->checked_in_at) {
-            $isLate = now()->gt($event->starts_at->copy()->addMinutes($event->grace_minutes));
-
-            $attendance->update([
-                'checked_in_at' => now(),
-                'status' => $isLate ? AttendanceStatus::Late->value : AttendanceStatus::Present->value,
-                'scanned_by' => $scanner->id,
-                'source' => $source,
-                'note' => $note,
-            ]);
-
-            return "{$student->name} checked in".($isLate ? ' (late).' : '.');
-        }
-
-        if (! $event->requires_checkout) {
-            return "{$student->name} is already checked in.";
-        }
-
-        if (! $attendance->checked_out_at) {
-            $minGap = config('campus.min_minutes_before_checkout');
-
-            if ($attendance->checked_in_at->gt(now()->subMinutes($minGap))) {
-                return "{$student->name} just checked in. Check-out opens after {$minGap} minutes.";
-            }
-
-            $attendance->update(['checked_out_at' => now()]);
-
-            return "{$student->name} checked out.";
-        }
-
-        return "{$student->name} already checked out.";
     }
 
     private function authorizeOwner(Request $request, Event $event): void
@@ -218,6 +146,9 @@ class AttendanceController extends Controller
         $present = $attended->where('status', AttendanceStatus::Present->value)->count();
         $late = $attended->where('status', AttendanceStatus::Late->value)->count();
 
-        return view('my-attendance', compact('attended', 'missed', 'present', 'late'));
+        // This student's excuse requests, by event id
+        $excuses = $user->excuseRequests()->get()->keyBy('event_id');
+
+        return view('my-attendance', compact('attended', 'missed', 'present', 'late', 'excuses'));
     }
 }
