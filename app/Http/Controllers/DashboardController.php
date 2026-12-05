@@ -23,7 +23,7 @@ class DashboardController extends Controller
             $upcoming = Event::visibleTo($user)
                 ->where('ends_at', '>=', now())
                 ->orderBy('starts_at')
-                                ->limit(5)
+                ->limit(5)
                 ->get();
 
             // Attendance summary (same counting as the History page)
