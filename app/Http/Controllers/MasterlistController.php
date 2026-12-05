@@ -8,7 +8,6 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-
 class MasterlistController extends Controller
 {
     // Accepted header names for each column (lowercase, no spaces/dots/underscores)

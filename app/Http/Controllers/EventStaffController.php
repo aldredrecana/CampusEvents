@@ -45,7 +45,7 @@ class EventStaffController extends Controller
         $this->authorizeManage($request, $event);
 
         $event->staff()->detach($user->id);
-         ActivityLog::record('staff.removed', "Removed {$user->name} as gate staff for {$event->title}", $event, $user);
+        ActivityLog::record('staff.removed', "Removed {$user->name} as gate staff for {$event->title}", $event, $user);
 
         return back()->with('success', 'Staff removed.');
     }

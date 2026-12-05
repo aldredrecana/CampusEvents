@@ -71,7 +71,7 @@ class DashboardController extends Controller
 
         $next = (clone $events)->where('starts_at', '>', now()->endOfDay())->orderBy('starts_at')->first();
 
-                // Excuses waiting for a decision on this user's events (all events for admins)
+        // Excuses waiting for a decision on this user's events (all events for admins)
         $pendingExcuses = ExcuseRequest::where('status', 'pending')
             ->whereIn('event_id', (clone $events)->select('id'))
             ->with(['user', 'event'])
