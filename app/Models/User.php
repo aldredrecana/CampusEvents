@@ -37,6 +37,11 @@ class User extends Authenticatable
         return $this->hasMany(Attendance::class);
     }
 
+        public function excuseRequests()
+    {
+        return $this->hasMany(ExcuseRequest::class);
+    }
+
     public function staffEvents()
     {
         return $this->belongsToMany(Event::class, 'event_staff')->withTimestamps();
