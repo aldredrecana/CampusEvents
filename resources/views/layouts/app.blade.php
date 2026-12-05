@@ -33,7 +33,6 @@
     if ($role === 'admin') {
         $links[] = ['Users', 'admin.users.index', ['admin.users.*'], 'users', true];
         $links[] = ['Masterlist', 'admin.masterlist.index', ['admin.masterlist.*'], 'masterlist', true];
-        $links[] = ['Masterlist', 'admin.masterlist.index', ['admin.masterlist.*'], 'masterlist', true];
         $links[] = ['Activity log', 'admin.activity', ['admin.activity'], 'list', false];
     }
 
