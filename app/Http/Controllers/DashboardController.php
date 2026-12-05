@@ -26,7 +26,28 @@ class DashboardController extends Controller
                 ->limit(5)
                 ->get();
 
-            return view('dashboard-student', compact('user', 'upcoming', 'staffEvents'));
+            // Attendance summary (same counting as the History page)
+            $attended = $user->attendances()->whereNotNull('checked_in_at')->get();
+            $missedIds = Event::visibleTo($user)
+                ->where('ends_at', '<', now())
+                ->where('ends_at', '>', $user->created_at)
+                ->whereNotIn('id', $attended->pluck('event_id'))
+                ->pluck('id');
+            $excused = $user->excuseRequests()->where('status', 'approved')->whereIn('event_id', $missedIds)->count();
+
+            $summary = [
+                'on_time' => $attended->where('status', 'present')->count(),
+                'late' => $attended->where('status', 'late')->count(),
+                'excused' => $excused,
+                'missed' => $missedIds->count() - $excused,
+            ];
+            $counted = $summary['on_time'] + $summary['late'] + $summary['missed']; // excused events don't count
+            $summary['rate'] = $counted ? round(($summary['on_time'] + $summary['late']) / $counted * 100) : null;
+
+            // Events in the list that this student is already checked in to
+            $checkedInIds = $attended->pluck('event_id');
+
+            return view('dashboard-student', compact('user', 'upcoming', 'staffEvents', 'summary', 'checkedInIds'));
         }
 
         // Admin sees all events, organizer sees only their own
