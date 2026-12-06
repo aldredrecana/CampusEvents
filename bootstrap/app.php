@@ -19,6 +19,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => RoleMiddleware::class,
         ]);
         $middleware->trustProxies(at: '*');
+        // Not logged in: admin pages send you to the Admin login, everything else to the Student login
+        $middleware->redirectGuestsTo(
+            fn (Request $request) => $request->is('admin', 'admin/*') ? route('admin.login') : route('login'),
+        );
         $middleware->web(append: [PreventBackHistory::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

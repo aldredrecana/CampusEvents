@@ -22,6 +22,21 @@ Route::middleware('guest')->group(function () {
 
     Route::post('login', [AuthenticatedSessionController::class, 'store']);
 
+    // Separate login pages for organizers and admins (same controller, different "portal")
+    Route::get('organizer/login', [AuthenticatedSessionController::class, 'create'])
+        ->defaults('portal', 'organizer')
+        ->name('organizer.login');
+
+    Route::post('organizer/login', [AuthenticatedSessionController::class, 'store'])
+        ->defaults('portal', 'organizer');
+
+    Route::get('admin/login', [AuthenticatedSessionController::class, 'create'])
+        ->defaults('portal', 'admin')
+        ->name('admin.login');
+
+    Route::post('admin/login', [AuthenticatedSessionController::class, 'store'])
+        ->defaults('portal', 'admin');
+
     Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
         ->name('password.request');
 
