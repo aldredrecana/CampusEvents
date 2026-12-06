@@ -1,23 +1,25 @@
 <x-guest-layout>
-    <div class="mb-6">
-        <h1 class="text-2xl font-bold tracking-tight text-gray-900">Welcome back</h1>
-        <p class="mt-1 text-sm text-gray-500">Log in to see your events. Your account decides what you can do.</p>
+    <div class="mb-7">
+        <h1 class="font-heading text-3xl font-bold tracking-tight text-maroon-800">Welcome back</h1>
+        <span class="mt-3 block h-1 w-12 rounded-full bg-gold-400"></span>
+        <p class="mt-3 text-sm leading-relaxed text-gray-500">Log in to see your events. Your account decides what you
+            can do.</p>
     </div>
 
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
-    <form method="POST" action="{{ route('login') }}" class="space-y-4" x-data="{ show: false }"
+    <form method="POST" action="{{ route('login') }}" class="space-y-5" x-data="{ show: false }"
         onsubmit="sessionStorage.setItem('campusevents.tab', '1')">
         @csrf
 
         {{-- Email or student number --}}
         <div>
             <x-input-label for="email" value="Email or student number" />
-            <div class="relative mt-1">
+            <div class="relative mt-1.5">
                 <x-icon name="user"
-                    class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
-                <x-text-input id="email" class="block w-full pl-10" type="text" name="email" :value="old('email')"
-                    required autofocus autocomplete="username"
+                    class="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-maroon-300" />
+                <x-text-input id="email" class="block w-full pl-11" type="text" name="email"
+                    :value="old('email')" required autofocus autocomplete="username"
                     placeholder="{{ config('campus.student_number_example') }}" />
             </div>
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
@@ -32,31 +34,33 @@
                         class="text-xs font-semibold text-maroon-700 hover:underline">Forgot password?</a>
                 @endif
             </div>
-            <div class="relative mt-1">
+            <div class="relative mt-1.5">
                 <x-icon name="lock"
-                    class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
-                <x-text-input id="password" class="block w-full pl-10 pr-16" x-bind:type="show ? 'text' : 'password'"
-                    type="password" name="password" required autocomplete="current-password" />
+                    class="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-maroon-300" />
+                <x-text-input id="password" class="block w-full pl-11 pr-16"
+                    x-bind:type="show ? 'text' : 'password'" type="password" name="password" required
+                    autocomplete="current-password" />
                 <button type="button" @click="show = !show"
-                    class="absolute right-2 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-xs font-semibold text-gray-500 hover:bg-gray-100"
+                    class="absolute right-2 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-xs font-bold text-maroon-700 hover:bg-maroon-50"
                     x-text="show ? 'Hide' : 'Show'">Show</button>
             </div>
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
 
         <button type="submit"
-            class="flex w-full items-center justify-center gap-2 rounded-lg bg-maroon-700 py-3 font-semibold text-white shadow-sm transition hover:bg-maroon-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:ring-offset-2">
+            class="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-maroon-700 to-maroon-800 py-3.5 font-bold text-white shadow-lg shadow-maroon-900/25 transition hover:from-maroon-800 hover:to-maroon-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:ring-offset-2">
             Log in
             <x-icon name="back" class="h-4 w-4 rotate-180" />
         </button>
     </form>
 
-    <div class="my-6 flex items-center gap-3 text-xs font-medium uppercase tracking-wide text-gray-400">
-        <span class="h-px flex-1 bg-gray-200"></span> New to CampusEvents? <span class="h-px flex-1 bg-gray-200"></span>
+    <div class="my-7 flex items-center gap-3 text-xs font-semibold uppercase tracking-wide text-gray-400">
+        <span class="h-px flex-1 bg-maroon-100"></span> New to CampusEvents? <span
+            class="h-px flex-1 bg-maroon-100"></span>
     </div>
 
     <a href="{{ route('register') }}"
-        class="block w-full rounded-lg border border-gray-200 bg-white py-3 text-center font-semibold text-gray-700 transition hover:bg-gray-50">
+        class="block w-full rounded-xl border-2 border-gold-400 bg-gold-50 py-3 text-center font-bold text-maroon-800 transition hover:bg-gold-100">
         Create a student account
     </a>
 

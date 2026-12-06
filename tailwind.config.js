@@ -14,6 +14,9 @@ export default {
             fontFamily: {
                 sans: ['Inter', ...defaultTheme.fontFamily.sans],
                 display: ['Inter', ...defaultTheme.fontFamily.sans],
+                // Login / register pages: serif headings + friendly sans body
+                heading: ['Fraunces', 'Georgia', ...defaultTheme.fontFamily.serif],
+                body: ['"Plus Jakarta Sans"', 'Inter', ...defaultTheme.fontFamily.sans],
             },
             colors: {
                 // PUP maroon (700 is the main brand color)
