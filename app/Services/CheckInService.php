@@ -41,7 +41,7 @@ class CheckInService
         }
 
         // One-time use: a code that was already scanned is rejected
-        if (! Cache::add('qr_used:'.$data['nonce'], true, config('campus.qr_ttl_seconds') + 60)) {
+        if (! Cache::add('qr_used:'.$data['nonce'], true, QrToken::usedSeconds())) {
             return [422, ['message' => 'This code was already used.']];
         }
 

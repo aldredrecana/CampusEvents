@@ -125,7 +125,7 @@
                 <div class="truncate text-sm font-semibold text-gray-900">{{ $user->name }}</div>
                 <div class="text-xs text-gray-500">{{ $roleLabel }}</div>
             </a>
-            <form method="POST" action="{{ route('logout') }}" class="mt-3">
+            <form method="POST" action="{{ route('logout') }}" onsubmit="window.CampusQr?.forget()" class="mt-3">
                 @csrf
                 <button class="flex items-center gap-2 text-sm text-gray-600 hover:text-maroon-700">
                     <x-icon name="logout" class="h-4 w-4" /> Sign out
@@ -146,7 +146,7 @@
             <div class="flex items-center gap-1">
                 <a href="{{ route('profile.edit') }}" class="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
                     aria-label="Profile"><x-icon name="user" /></a>
-                <form method="POST" action="{{ route('logout') }}">
+                <form method="POST" action="{{ route('logout') }}" onsubmit="window.CampusQr?.forget()">
                     @csrf
                     <button class="rounded-lg p-2 text-gray-500 hover:bg-gray-100" aria-label="Sign out">
                         <x-icon name="logout" />

@@ -1,4 +1,16 @@
-@php $me = auth()->user(); @endphp
+@php
+    $me = auth()->user();
+    // Everything the phone needs to make the QR by itself (also saved for offline use)
+    $qr = [
+        'uid' => $me->id,
+        'secret' => $me->qrSecret(),
+        'step' => \App\Support\QrToken::STEP,
+        'serverTime' => now()->getTimestampMs(),
+        'name' => $me->name,
+        'number' => $me->student_number,
+        'details' => $me->course ? "{$me->course} · Year {$me->year_level} · Section {$me->section}" : '',
+    ];
+@endphp
 <x-app-layout>
     <x-slot name="header">
         <div class="text-center">
@@ -30,84 +42,51 @@
             <p id="status" class="mt-2 text-xs text-gray-500">Loading code...</p>
         </div>
 
+        @if (session('success'))
+            <x-alert class="mt-4">{{ session('success') }}</x-alert>
+        @endif
+
         <div class="mt-4 flex gap-3 rounded-xl border border-gold-200 bg-gold-50 p-4 text-left text-sm text-gray-700">
-            <x-icon name="lock" class="h-5 w-5 text-maroon-700" />
+            <x-icon name="lock" class="h-5 w-5 shrink-0 text-maroon-700" />
             <p>Keep this QR private. It changes every 30 seconds, so screenshots will not work. Turn up your screen
                 brightness for faster scanning.</p>
+        </div>
+
+        <div class="mt-3 flex gap-3 rounded-xl border border-green-200 bg-green-50 p-4 text-left text-sm text-gray-700">
+            <x-icon name="qr" class="h-5 w-5 shrink-0 text-green-700" />
+            <p><span class="font-semibold text-green-800">Works offline.</span> Your QR is made on this phone, so it
+                still works with no load or Wi-Fi. Open this site once while online, then you can open it anytime.</p>
         </div>
 
         <a href="{{ route('dashboard') }}"
             class="mt-4 block rounded-lg border border-gray-200 bg-white py-3 text-center font-semibold text-gray-700 hover:bg-gray-50">Back
             to home</a>
+
+        {{-- Lost your phone? A new key makes the QR on the old phone stop working --}}
+        <form method="POST" action="{{ route('my-qr.reset') }}" class="mt-3 text-center"
+            onsubmit="return confirm('Make a new QR key? Your QR on other phones will stop working.')">
+            @csrf
+            <button class="text-xs font-semibold text-gray-500 hover:text-maroon-700 hover:underline">Lost your phone?
+                Reset my QR key</button>
+        </form>
     </div>
+
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const REFRESH = 30; // seconds
-            const canvas = document.getElementById('qr');
-            const status = document.getElementById('status');
-            const bar = document.getElementById('bar');
-            let left = REFRESH;
-            let offline = false;
-
-            async function refresh() {
-                try {
-                    const res = await fetch(@json(route('my-qr.code')), {
-                        headers: {
-                            'Accept': 'application/json'
-                        }
-                    });
-                    if (!res.ok) throw new Error('Server returned ' + res.status);
-                    const data = await res.json();
-                    await window.QRCode.toCanvas(canvas, data.token, {
-                        width: 280,
-                        margin: 2,
-                        errorCorrectionLevel: 'L',
-                        color: {
-                            dark: '#111827',
-                            light: '#ffffff'
-                        },
-                    });
-                    left = REFRESH;
-                    offline = false;
-                    canvas.classList.remove('opacity-20');
-                } catch (e) {
-                    // Fade the old code so staff don't scan a dead one
-                    offline = true;
-                    canvas.classList.add('opacity-20');
-                    status.textContent = 'Cannot load code. Check your internet connection.';
-                    console.error(e);
-                }
-            }
-
-            // Countdown, then fetch a new code
-            setInterval(() => {
-                left--;
-                if (left <= 0) refresh();
-                const s = Math.max(left, 0);
-                bar.style.width = (s / REFRESH * 100) + '%';
-                // Maroon -> gold (10s left) -> red (5s left)
-                bar.className = 'h-full transition-[width] duration-1000 ease-linear ' +
-                    (s <= 5 ? 'bg-red-600' : s <= 10 ? 'bg-gold-500' : 'bg-maroon-700');
-                if (!offline) status.textContent = 'New code in ' + s + 's';
-            }, 1000);
-
-            // Get a fresh code right away when the student comes back to this tab
-            document.addEventListener('visibilitychange', () => {
-                if (document.visibilityState === 'visible') {
-                    refresh();
-                    keepAwake();
-                }
+            // Save the key on this phone, then make the QR here (no internet needed after this)
+            window.CampusQr.save(@json($qr));
+            window.CampusQr.start(window.CampusQr.load(), {
+                canvas: document.getElementById('qr'),
+                bar: document.getElementById('bar'),
+                status: document.getElementById('status'),
             });
+            window.CampusQr.enableOffline(@json(route('offline-qr', absolute: false)));
 
             // Keep the phone screen on while the QR is shown (where the browser supports it)
-            async function keepAwake() {
-                try {
-                    await navigator.wakeLock?.request('screen');
-                } catch (e) {}
-            }
-
-            refresh();
+            const keepAwake = () => navigator.wakeLock?.request('screen').catch(() => {});
             keepAwake();
+            document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' &&
+            keepAwake());
         });
     </script>
 </x-app-layout>
