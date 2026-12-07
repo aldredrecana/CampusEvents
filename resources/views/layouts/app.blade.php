@@ -36,9 +36,8 @@
         $links[] = ['Activity log', 'admin.activity', ['admin.activity'], 'list', false];
     }
 
-    if ($role === 'organizer') {
-        $links[] = ['Profile', 'profile.edit', ['profile.*'], 'user', true];
-    }
+    // Profile for everyone (students upload their photo and print their ID sticker there)
+    $links[] = ['Profile', 'profile.edit', ['profile.*'], 'user', $role === 'organizer'];
 
     // Breadcrumb: the name of the section you are in
     $section = 'Account';

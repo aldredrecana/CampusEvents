@@ -166,7 +166,8 @@
 
             // Back to "ready" so staff know the next result is new
             clearTimeout(resetTimer);
-            resetTimer = setTimeout(() => idle('Ready, scan the next student'), 3000);
+            // Keep the card longer when it shows a photo, so staff can compare faces
+            resetTimer = setTimeout(() => idle('Ready, scan the next student'), data.photo_url ? 6000 : 3000);
         }
 
         async function post(url, token) {
