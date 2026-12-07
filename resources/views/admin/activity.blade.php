@@ -29,6 +29,7 @@
                     @php
                         $tone = match (true) {
                             str_ends_with($log->action, 'removed'),
+                            $log->action === 'checkin.rejected',
                             $log->action === 'excuse.rejected',
                             $log->action === 'event.archived'
                                 => 'bg-red-50 text-red-700',

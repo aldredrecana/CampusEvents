@@ -9,6 +9,10 @@
     <x-slot name="header">
         <h2>Users</h2>
         <p class="mt-1 text-sm text-gray-500">Everyone with an account. Change roles and student details here.</p>
+        <a href="{{ route('admin.id-stickers') }}" target="_blank"
+            class="mt-3 inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+            <x-icon name="qr" class="h-4 w-4" /> Print ID stickers
+        </a>
     </x-slot>
 
     <div class="mx-auto max-w-6xl space-y-4 px-4 sm:px-6 lg:px-8">
