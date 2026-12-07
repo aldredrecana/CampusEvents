@@ -85,6 +85,27 @@
             </div>
 
             <aside class="space-y-3 lg:sticky lg:top-6 lg:self-start">
+                {{-- Photo (its form is below, outside the main form, linked with form="photo-form") --}}
+                <div class="rounded-xl border border-gray-200 bg-white p-5 text-center shadow-sm">
+                    <h3 class="text-left font-semibold text-gray-900">Photo</h3>
+                    @if ($user->photo_path)
+                        <img src="{{ $user->photoUrl() }}" alt="Photo of {{ $user->name }}"
+                            class="mx-auto mt-3 h-32 w-32 rounded-xl object-cover">
+                    @else
+                        <div
+                            class="mx-auto mt-3 flex h-32 w-32 items-center justify-center rounded-xl bg-gray-100 text-xs text-gray-400">
+                            No photo yet</div>
+                    @endif
+                    <input type="file" name="photo" form="photo-form" accept="image/*" required
+                        class="mt-3 block w-full text-xs file:me-2 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-1.5 file:font-semibold">
+                    <x-input-error :messages="$errors->get('photo')" class="mt-1 text-left" />
+                    <button type="submit" form="photo-form"
+                        class="mt-2 w-full rounded-lg border border-gray-200 py-2 text-sm font-semibold text-maroon-700 hover:bg-maroon-50">
+                        {{ $user->photo_path ? 'Replace photo' : 'Upload photo' }}</button>
+                    <p class="mt-2 text-left text-xs text-gray-400">Shown to gate staff when this student checks in with
+                        their
+                        school ID.</p>
+                </div>
                 <div class="rounded-xl border border-gold-200 bg-gold-50 p-5 text-sm text-gray-700">
                     <h3 class="font-semibold text-gray-900">Good to know</h3>
                     <ul class="mt-2 list-disc space-y-1 ps-5">
@@ -94,6 +115,12 @@
                     </ul>
                 </div>
             </aside>
+        </form>
+
+        {{-- Separate form for the photo (a form cannot be inside another form) --}}
+        <form id="photo-form" method="POST" action="{{ route('admin.users.photo', $user) }}"
+            enctype="multipart/form-data">
+            @csrf
         </form>
     </div>
 </x-app-layout>

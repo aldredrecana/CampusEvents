@@ -26,6 +26,8 @@ class ActivityLog extends Model
         'staff.removed' => 'Gate staff removed',
         'user.updated' => 'User updated',
         'masterlist.imported' => 'Masterlist imported',
+        'checkin.rejected' => 'ID check failed',
+        'photo.updated' => 'Photo changed',
     ];
 
     /**

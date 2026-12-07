@@ -6,7 +6,9 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventStaffController;
 use App\Http\Controllers\ExcuseController;
+use App\Http\Controllers\IdStickerController;
 use App\Http\Controllers\MasterlistController;
+use App\Http\Controllers\PhotoController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\UserManagementController;
@@ -45,6 +47,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Scanning: the controller allows admin, the event's organizer, or assigned staff
     Route::get('/events/{event}/scan', [AttendanceController::class, 'scan'])->name('events.scan');
     Route::post('/events/{event}/scan', [AttendanceController::class, 'store'])->middleware('throttle:120,1')->name('events.scan.store');
+    Route::post('/events/{event}/id-check/confirm', [AttendanceController::class, 'confirmId'])->middleware('throttle:120,1')->name('events.id.confirm');
+    Route::post('/events/{event}/id-check/reject', [AttendanceController::class, 'rejectId'])->middleware('throttle:60,1')->name('events.id.reject');
+
+    // Student photos and ID stickers
+    Route::get('/users/{user}/photo', [PhotoController::class, 'show'])->name('users.photo');
+    Route::post('/profile/photo', [PhotoController::class, 'store'])->middleware('throttle:5,1')->name('profile.photo');
+    Route::get('/my-id-sticker', [IdStickerController::class, 'mine'])->name('id-sticker');
     Route::post('/events/{event}/manual', [AttendanceController::class, 'manual'])->middleware('throttle:60,1')->name('events.manual');
     Route::get('/events/{event}/attendees', [AttendanceController::class, 'attendees'])->name('events.attendees');
     Route::delete('/events/{event}/attendances/{attendance}', [AttendanceController::class, 'destroy'])->name('events.attendances.destroy');
@@ -73,6 +82,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Admin only: user management
     Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
         Route::redirect('/', '/admin/users');
+        Route::post('/users/{user}/photo', [PhotoController::class, 'update'])->name('users.photo');
+        Route::get('/id-stickers', [IdStickerController::class, 'admin'])->name('id-stickers');
         Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
         Route::get('/users/{user}/edit', [UserManagementController::class, 'edit'])->name('users.edit');
         Route::patch('/users/{user}', [UserManagementController::class, 'update'])->name('users.update');

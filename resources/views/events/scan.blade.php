@@ -27,7 +27,7 @@
                     <div class="flex h-40 w-40 items-center justify-center rounded-2xl border-4 border-gold-400/80">
                         <x-icon name="scan" class="h-14 w-14 text-gold-300" />
                     </div>
-                    <span class="text-sm">Align the student QR inside the frame</span>
+                    <span class="text-sm">Scan the student's phone QR or the sticker on their school ID</span>
                 </div>
                 <div id="reader" class="overflow-hidden rounded-xl"></div>
                 <div class="mt-4 flex gap-3">
@@ -131,10 +131,15 @@
             };
 
             add(box, 'div', kind === 'error' ? '✕' : '✓', `text-3xl font-bold ${titleColor}`);
-            add(box, 'div', title, `mt-1 text-xl font-bold ${titleColor}`);
+            add(box, 'div', data.title ?? title, `mt-1 text-xl font-bold ${titleColor}`);
 
             if (ok && data.name) {
                 const student = add(box, 'div', '', 'mt-4 rounded-xl bg-white p-4 shadow-sm');
+                if (data.photo_url) {
+                    const img = add(student, 'img', '', 'mx-auto mb-3 h-24 w-24 rounded-full object-cover');
+                    img.src = data.photo_url;
+                    img.alt = '';
+                }
                 add(student, 'div', data.name, 'text-2xl font-bold text-gray-900');
                 if (data.section) add(student, 'div', data.section, 'text-sm text-gray-500');
                 const time = new Date().toLocaleTimeString([], {
@@ -148,7 +153,7 @@
 
             const link = add(box, 'a', 'View live attendance',
                 'mt-4 block rounded-lg border border-gray-200 bg-white py-2 text-center text-sm font-semibold text-gray-700 hover:bg-gray-50'
-                );
+            );
             link.href = LIVE_URL;
 
             if (data.total !== undefined) {
@@ -164,25 +169,33 @@
             resetTimer = setTimeout(() => idle('Ready, scan the next student'), 3000);
         }
 
+        async function post(url, token) {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                },
+                body: JSON.stringify({
+                    token
+                }),
+            });
+            return [res.ok, await res.json()];
+        }
+
         async function onScan(token) {
             // Ignore the same QR while it is still in front of the camera
             if (busy || token === lastToken) return;
             busy = true;
             lastToken = token;
             try {
-                const res = await fetch(@json(route('events.scan.store', $event)), {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                    },
-                    body: JSON.stringify({
-                        token
-                    }),
-                });
-                const data = await res.json();
-                show(data, res.ok);
+                const [ok, data] = await post(@json(route('events.scan.store', $event)), token);
+                if (ok && data.verify) {
+                    verify(data); // ID sticker: wait for staff to compare the photo
+                    return;
+                }
+                show(data, ok);
             } catch (e) {
                 show({
                     message: 'Network error. Try again.'
@@ -190,6 +203,58 @@
                 lastToken = null;
             }
             setTimeout(() => (busy = false), 1500);
+        }
+
+        // ID sticker scanned: show the student's photo and ask staff to confirm
+        function verify(data) {
+            clearTimeout(resetTimer);
+            box.className =
+                'rounded-2xl border-2 border-gold-400 bg-gold-50 p-6 text-center shadow-sm max-lg:fixed max-lg:inset-x-3 max-lg:bottom-20 max-lg:z-40 max-lg:max-h-[80vh] max-lg:overflow-y-auto max-lg:shadow-2xl';
+            box.replaceChildren();
+            const add = (parent, tag, text, cls) => {
+                const el = document.createElement(tag);
+                if (cls) el.className = cls;
+                if (text) el.textContent = text;
+                parent.append(el);
+                return el;
+            };
+
+            add(box, 'div', 'School ID: check the photo', 'text-sm font-bold uppercase tracking-wide text-maroon-800');
+            if (data.photo_url) {
+                const img = add(box, 'img', '', 'mx-auto mt-3 h-44 w-44 rounded-xl object-cover ring-4 ring-white');
+                img.src = data.photo_url;
+                img.alt = 'Registered photo';
+            } else {
+                add(box, 'div', 'No photo on file',
+                    'mx-auto mt-3 flex h-44 w-44 items-center justify-center rounded-xl bg-white text-sm text-gray-400');
+            }
+            add(box, 'div', data.name, 'mt-3 text-2xl font-bold text-gray-900');
+            add(box, 'div', [data.student_number, data.section].filter(Boolean).join(' · '), 'text-sm text-gray-600');
+            add(box, 'p', data.message, 'mt-2 text-sm text-gray-700');
+
+            const yes = add(box, 'button', '✓ Yes, check in',
+                'mt-4 w-full rounded-lg bg-green-600 py-3 font-semibold text-white hover:bg-green-700');
+            const no = add(box, 'button', '✕ Not the same person',
+                'mt-2 w-full rounded-lg border border-red-300 bg-white py-3 font-semibold text-red-700 hover:bg-red-50');
+            yes.type = no.type = 'button';
+
+            const decide = async (url, okDecision) => {
+                yes.disabled = no.disabled = true;
+                try {
+                    const [ok, result] = await post(url, data.token);
+                    show(result, ok && okDecision);
+                } catch (e) {
+                    show({
+                        message: 'Network error. Try again.'
+                    }, false);
+                }
+                lastToken = null;
+                setTimeout(() => (busy = false), 1500);
+            };
+            yes.addEventListener('click', () => decide(@json(route('events.id.confirm', $event)), true));
+            no.addEventListener('click', () => decide(@json(route('events.id.reject', $event)), false));
+
+            beep(true);
         }
 
         startBtn.addEventListener('click', async () => {
