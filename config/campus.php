@@ -19,7 +19,6 @@ return [
     'qr_ttl_seconds' => (int) env('QR_TTL_SECONDS', 45),
     'min_minutes_before_checkout' => 5,
 
-    
     // Where student photos are saved: "local" on your laptop, "supabase" on Railway
     'photo_disk' => env('PHOTO_DISK', 'local'),
 ];

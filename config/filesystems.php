@@ -47,7 +47,6 @@ return [
             'report' => false,
         ],
 
-        
         // Supabase Storage (S3-compatible). Student photos are saved here on Railway,
         // because Railway deletes uploaded files every time it redeploys.
         'supabase' => [

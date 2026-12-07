@@ -10,6 +10,7 @@ use App\Models\Attendance;
 use App\Models\Event;
 use App\Models\User;
 use App\Services\CheckInService;
+use App\Support\IdSticker;
 use App\Support\QrToken;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -48,6 +49,34 @@ class AttendanceController extends Controller
         [$status, $body] = $checkIns->scan($event, $request->token, $request->user());
 
         return response()->json($body, $status);
+    }
+
+    // ID sticker: staff compared the photo and pressed "Yes, that's them"
+    public function confirmId(Request $request, Event $event, CheckInService $checkIns)
+    {
+        $this->authorizeOwner($request, $event);
+        $request->validate(['token' => ['required', 'string']]);
+
+        [$status, $body] = $checkIns->confirmSticker($event, $request->token, $request->user());
+
+        return response()->json($body, $status);
+    }
+
+    // ID sticker: the photo did not match the person. Nothing is recorded except the activity log.
+    public function rejectId(Request $request, Event $event)
+    {
+        $this->authorizeOwner($request, $event);
+        $request->validate(['token' => ['required', 'string']]);
+
+        $student = IdSticker::resolve($request->token);
+        abort_unless($student, 422);
+
+        ActivityLog::record('checkin.rejected', "ID check failed: the person did not match the photo of {$student->name}", $event, $student);
+
+        return response()->json([
+            'title' => 'Not checked in',
+            'message' => "The failed ID check of {$student->name} was saved in the activity log.",
+        ]);
     }
 
     // ManualCheckInRequest already checked permission and validated the input

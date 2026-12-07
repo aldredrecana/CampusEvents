@@ -70,6 +70,14 @@ class User extends Authenticatable
         $this->forceFill(['qr_secret' => Str::random(40)])->save();
     }
 
+    // Link to this user's photo (only shown to themselves, organizers, admins and gate staff)
+    public function photoUrl(): ?string
+    {
+        return $this->photo_path
+            ? route('users.photo', ['user' => $this, 'v' => substr(md5($this->photo_path), 0, 8)])
+            : null;
+    }
+
     protected static function booted(): void
     {
         static::creating(function ($user) {
