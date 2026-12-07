@@ -15,51 +15,71 @@
     <x-slot name="header">
         <div class="text-center">
             <h2>You're ready to check in</h2>
-            <p class="mt-1 text-sm text-gray-500">Show this QR to event staff when you arrive.</p>
+            <p class="mt-4 text-sm text-gray-500">Show this QR to event staff when you arrive.</p>
         </div>
     </x-slot>
 
+    {{-- The countdown bar changes color from the script: bg-maroon-700 bg-gold-500 bg-red-600 --}}
     <div class="mx-auto max-w-md px-4 sm:px-6">
-        <div class="rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm">
-            <span
-                class="rounded-full bg-maroon-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-maroon-700">Personal
-                student QR</span>
-
-            <canvas id="qr" class="mx-auto mt-5 max-w-full rounded-lg transition-opacity"></canvas>
-
-            <div class="mt-4 text-xl font-bold text-gray-900">{{ $me->name }}</div>
-            @if ($me->student_number)
-                <div class="font-mono text-sm text-gray-600">{{ $me->student_number }}</div>
-                <div class="text-sm text-gray-500">{{ $me->course }} &middot; Year {{ $me->year_level }} &middot;
-                    Section
-                    {{ $me->section }}</div>
-            @endif
-
-            {{-- Countdown bar so students can see when the code changes --}}
-            <div class="mt-5 h-2 overflow-hidden rounded-full bg-gray-100">
-                <div id="bar" class="h-full bg-maroon-700" style="width: 100%"></div>
+        <div class="app-card overflow-hidden">
+            {{-- Top of the pass --}}
+            <div
+                class="relative overflow-hidden bg-gradient-to-br from-maroon-700 via-maroon-800 to-maroon-950 px-6 pb-20 pt-6 text-center">
+                <svg class="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rotate-12 text-gold-400/30"
+                    aria-hidden="true">
+                    <use href="#app-blob" />
+                </svg>
+                <svg class="pointer-events-none absolute -bottom-14 -left-10 h-36 w-36 -rotate-12 text-white/10"
+                    aria-hidden="true">
+                    <use href="#app-blob" />
+                </svg>
+                <span
+                    class="relative inline-block rounded-full bg-gold-400 px-3.5 py-1 text-xs font-extrabold uppercase tracking-widest text-maroon-900">Personal
+                    student QR</span>
             </div>
-            <p id="status" class="mt-2 text-xs text-gray-500">Loading code...</p>
+
+            {{-- The QR, sitting on the edge of the pass --}}
+            <div class="relative -mt-14 px-6 pb-6 text-center">
+                <div class="mx-auto w-fit max-w-full rounded-3xl bg-white p-3 shadow-xl shadow-maroon-900/20 ring-4 ring-gold-400">
+                    <canvas id="qr" class="mx-auto max-w-full rounded-xl transition-opacity"></canvas>
+                </div>
+
+                <div class="mt-5 font-heading text-2xl font-bold text-maroon-800">{{ $me->name }}</div>
+                @if ($me->student_number)
+                    <div class="mt-1 font-mono text-sm font-semibold text-gray-700">{{ $me->student_number }}</div>
+                    <div class="text-sm text-gray-500">{{ $me->course }} &middot; Year {{ $me->year_level }}
+                        &middot;
+                        Section
+                        {{ $me->section }}</div>
+                @endif
+
+                {{-- Countdown bar so students can see when the code changes --}}
+                <div class="mt-6 h-2.5 overflow-hidden rounded-full bg-maroon-100">
+                    <div id="bar" class="h-full bg-maroon-700" style="width: 100%"></div>
+                </div>
+                <p id="status" class="mt-2 text-xs font-semibold text-gray-500">Loading code...</p>
+            </div>
         </div>
 
         @if (session('success'))
             <x-alert class="mt-4">{{ session('success') }}</x-alert>
         @endif
 
-        <div class="mt-4 flex gap-3 rounded-xl border border-gold-200 bg-gold-50 p-4 text-left text-sm text-gray-700">
+        <div
+            class="mt-4 flex gap-3 rounded-2xl border border-gold-300 bg-gold-50 p-4 text-left text-sm text-gray-700">
             <x-icon name="lock" class="h-5 w-5 shrink-0 text-maroon-700" />
             <p>Keep this QR private. It changes every 30 seconds, so screenshots will not work. Turn up your screen
                 brightness for faster scanning.</p>
         </div>
 
-        <div class="mt-3 flex gap-3 rounded-xl border border-green-200 bg-green-50 p-4 text-left text-sm text-gray-700">
+        <div class="mt-3 flex gap-3 rounded-2xl border border-green-200 bg-green-50 p-4 text-left text-sm text-gray-700">
             <x-icon name="qr" class="h-5 w-5 shrink-0 text-green-700" />
-            <p><span class="font-semibold text-green-800">Works offline.</span> Your QR is made on this phone, so it
+            <p><span class="font-bold text-green-800">Works offline.</span> Your QR is made on this phone, so it
                 still works with no load or Wi-Fi. Open this site once while online, then you can open it anytime.</p>
         </div>
 
         <a href="{{ route('dashboard') }}"
-            class="mt-4 block rounded-lg border border-gray-200 bg-white py-3 text-center font-semibold text-gray-700 hover:bg-gray-50">Back
+            class="mt-4 block rounded-xl border-2 border-maroon-700 bg-white py-3 text-center font-bold text-maroon-700 transition hover:bg-maroon-50">Back
             to home</a>
 
         {{-- Lost your phone? A new key makes the QR on the old phone stop working --}}

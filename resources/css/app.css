@@ -29,11 +29,15 @@
     }
 }
 
-/* Login / register look: rounded maroon-tinted fields with a gold focus glow.
-   Scoped to .auth-form so the rest of the app keeps its current inputs. */
+/* Rounded maroon-tinted fields with a gold focus glow.
+   .auth-form = login / register. .app-form = forms inside the app (profile, etc.).
+   Scoped so other pages keep their current inputs. */
 @layer components {
     .auth-form input:not([type='checkbox']):not([type='radio']),
-    .auth-form select {
+    .auth-form select,
+    .app-form input:not([type='checkbox']):not([type='radio']):not([type='file']),
+    .app-form select,
+    .app-form textarea {
         border-radius: 0.75rem;
         border-width: 1.5px;
         border-color: theme('colors.maroon.200');
@@ -45,16 +49,29 @@
     }
 
     .auth-form input:not([type='checkbox']):not([type='radio']):focus,
-    .auth-form select:focus {
+    .auth-form select:focus,
+    .app-form input:not([type='checkbox']):not([type='radio']):not([type='file']):focus,
+    .app-form select:focus,
+    .app-form textarea:focus {
         border-color: theme('colors.maroon.700');
         --tw-ring-color: theme('colors.gold.400');
         box-shadow: 0 0 0 3px rgb(252 196 25 / 0.35);
         outline: none;
     }
 
-    .auth-form label.block {
+    .auth-form label.block,
+    .app-form label.block {
         color: theme('colors.maroon.900');
         font-weight: 600;
+    }
+
+    /* Section titles inside the profile forms */
+    .app-form h2 {
+        font-family: Fraunces, Georgia, serif;
+        font-size: 1.25rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        color: theme('colors.maroon.800');
     }
 
     .auth-card {
@@ -76,5 +93,44 @@
         .auth-card {
             animation: none;
         }
+    }
+
+    /* White card with a soft maroon shadow, used all over the app */
+    .app-card {
+        border-radius: 1.5rem;
+        border: 1px solid theme('colors.maroon.100');
+        background-color: #fff;
+        box-shadow: 0 1px 2px rgb(77 8 10 / 0.04), 0 10px 30px -14px rgb(77 8 10 / 0.18);
+    }
+
+    /* Page title (the header slot): serif heading with a short gold line under it */
+    .app-header h2 {
+        font-family: Fraunces, Georgia, serif;
+        font-size: 1.875rem;
+        line-height: 1.15;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: theme('colors.maroon.800');
+    }
+
+    @media (min-width: 640px) {
+        .app-header h2 {
+            font-size: 2.5rem;
+        }
+    }
+
+    .app-header h2::after {
+        content: '';
+        display: block;
+        width: 3rem;
+        height: 4px;
+        margin-top: 0.75rem;
+        border-radius: 9999px;
+        background-color: theme('colors.gold.400');
+    }
+
+    .app-header .text-center h2::after {
+        margin-left: auto;
+        margin-right: auto;
     }
 }
