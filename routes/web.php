@@ -17,6 +17,9 @@ Route::get('/', function () {
     return Auth::check() ? redirect()->route('dashboard') : view('welcome');
 })->name('home');
 
+// Offline QR page (saved on the phone; the QR key comes from the phone's storage, not from this page)
+Route::view('/offline-qr', 'offline-qr')->name('offline-qr');
+
 Route::get('/dashboard', DashboardController::class)
     ->middleware(['auth', 'verified'])->name('dashboard');
 
@@ -35,7 +38,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Students
     Route::get('/my-qr', fn () => view('my-qr'))->name('my-qr');
     Route::get('/my-qr/code', [AttendanceController::class, 'myCode'])->middleware('throttle:20,1')->name('my-qr.code');
-    Route::get('/my-attendance', [AttendanceController::class, 'history'])->name('my-attendance');
+    Route::post('/my-qr/reset', [AttendanceController::class, 'resetQr'])->middleware('throttle:5,1')->name('my-qr.reset');
     Route::get('/my-attendance', [AttendanceController::class, 'history'])->name('my-attendance');
     Route::post('/events/{event}/excuse', [ExcuseController::class, 'store'])->middleware('throttle:10,1')->name('events.excuse.store');
 

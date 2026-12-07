@@ -39,7 +39,7 @@ class LoginRequest extends FormRequest
      *
      * @throws ValidationException
      */
-    public function authenticate(): void
+    public function authenticate(string $portal = 'student'): void
     {
         $this->ensureIsNotRateLimited();
 
@@ -48,6 +48,22 @@ class LoginRequest extends FormRequest
 
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
+            ]);
+        }
+
+        // Right password, wrong login page: log out again and point them to their own page
+        $role = Auth::user()->role;
+
+        if ($role !== $portal) {
+            Auth::guard('web')->logout();
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'email' => match ($role) {
+                    'admin' => 'This is an admin account. Please use the Admin login.',
+                    'organizer' => 'This is an organizer account. Please use the Organizer login.',
+                    default => 'This is a student account. Please use the Student login.',
+                },
             ]);
         }
 

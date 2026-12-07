@@ -122,6 +122,8 @@ class Phase2Test extends TestCase
             ->assertSessionHas('success');
         $this->assertSame(0, Attendance::count());
 
+        // The student shows their next code (a new one comes every 30 seconds)
+        $this->travel(30)->seconds();
         $this->actingAs($owner)->postJson(route('events.scan.store', $event), ['token' => QrToken::make($student)])->assertOk();
         $this->assertSame(1, Attendance::count());
     }

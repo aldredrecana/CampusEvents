@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable(['name', 'email', 'password', 'student_number', 'course', 'year_level', 'section'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'qr_secret'])]
 
 class User extends Authenticatable
 {
@@ -30,6 +30,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'qr_secret' => 'encrypted', // saved encrypted with APP_KEY
         ];
     }
 
@@ -51,6 +52,22 @@ class User extends Authenticatable
     public function createdEvents()
     {
         return $this->hasMany(Event::class, 'created_by');
+    }
+
+    // The private key used to make this student's QR (created the first time it is needed)
+    public function qrSecret(): string
+    {
+        if (! $this->qr_secret) {
+            $this->resetQrSecret();
+        }
+
+        return $this->qr_secret;
+    }
+
+    // New key: QR codes made with the old key stop working (e.g. a lost phone)
+    public function resetQrSecret(): void
+    {
+        $this->forceFill(['qr_secret' => Str::random(40)])->save();
     }
 
     protected static function booted(): void

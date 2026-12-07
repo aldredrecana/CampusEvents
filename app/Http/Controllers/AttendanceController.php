@@ -22,6 +22,14 @@ class AttendanceController extends Controller
         return response()->json(['token' => QrToken::make($request->user())]);
     }
 
+    // Student: new QR key, so the QR on a lost phone stops working
+    public function resetQr(Request $request)
+    {
+        $request->user()->resetQrSecret();
+
+        return back()->with('success', 'New QR key made. Your QR on other phones no longer works.');
+    }
+
     public function scan(Request $request, Event $event)
     {
         $this->authorizeOwner($request, $event);
