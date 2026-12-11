@@ -75,7 +75,7 @@
                                 <label for="photo" class="block text-sm font-semibold text-gray-700">Upload a clear
                                     photo of
                                     your face</label>
-                                <input id="photo" type="file" name="photo" accept="image/*" capture="user"
+                                <input data-resize id="photo" type="file" name="photo" accept="image/*"
                                     required
                                     class="block w-full text-sm file:me-3 file:rounded-xl file:border-0 file:bg-maroon-700 file:px-3 file:py-2 file:font-semibold file:text-white">
                                 <x-input-error :messages="$errors->get('photo')" />

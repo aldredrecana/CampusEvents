@@ -129,6 +129,30 @@ class IdStickerTest extends TestCase
         $this->actingAs($this->user('organizer'))->get(route('admin.id-stickers'))->assertForbidden();
     }
 
+    public function test_api_can_confirm_an_id_sticker(): void
+    {
+        $owner = $this->user('organizer');
+        $student = $this->user('student');
+        $event = $this->liveEvent($owner);
+        $token = $owner->createToken('scanner')->plainTextToken;
+        $sticker = IdSticker::make($student);
+
+        $this->withToken($token)->postJson("/api/events/{$event->id}/scan", ['token' => $sticker])->assertJsonPath('verify', true);
+        $this->withToken($token)->postJson("/api/events/{$event->id}/id-check/confirm", ['token' => $sticker])->assertOk();
+        $this->assertDatabaseHas('attendances', ['user_id' => $student->id, 'source' => 'id']);
+    }
+
+    public function test_deleting_an_account_also_deletes_the_photo(): void
+    {
+        $student = $this->user('student');
+        $this->actingAs($student)->post(route('profile.photo'), ['photo' => UploadedFile::fake()->image('a.jpg')]);
+        $path = $student->fresh()->photo_path;
+
+        $this->actingAs($student)->delete(route('profile.destroy'), ['password' => 'password']);
+
+        $this->disk->assertMissing($path);
+    }
+
     private function event1stYears(User $owner): Event
     {
         return Event::create(['title' => 'Freshmen', 'venue' => 'Court', 'created_by' => $owner->id, 'target_year_levels' => [1],

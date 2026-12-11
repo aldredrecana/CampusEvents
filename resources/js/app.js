@@ -14,3 +14,5 @@ window.Html5Qrcode = Html5Qrcode;
 import * as CampusQr from './campus-qr';
 
 window.CampusQr = CampusQr;
+
+import './photo-resize';

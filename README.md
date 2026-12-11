@@ -24,6 +24,8 @@ CampusEvents replaces paper attendance sheets at seminars, assemblies, and org a
 
 - Register with student number, course, year level, and section
 - **My QR**: a personal code that changes every 30 seconds and works only once (screenshots can't be shared)
+- **Offline QR**: the phone makes the code itself with a private key, so it works with no load or Wi-Fi (after opening My QR once online)
+- **School ID backup**: upload a face photo once and stick a CampusEvents QR sticker on the back of the school ID
 - **My Attendance**: on-time, late, excused, and missed events
 - **Excuse requests**: explain a missed event; the organizer approves or rejects it
 - Dashboard with upcoming events
@@ -43,6 +45,7 @@ CampusEvents replaces paper attendance sheets at seminars, assemblies, and org a
 
 - Assigned to one event; can only scan and view attendance for it
 - Scanner shows a large green/red result with a beep and vibration
+- Scanning a school ID sticker shows the student's registered photo first; staff confirm or reject (failed checks are logged)
 
 ### Admins
 
@@ -50,6 +53,7 @@ CampusEvents replaces paper attendance sheets at seminars, assemblies, and org a
 - Manage users and change roles
 - Import the student masterlist from the registrar (CSV)
 - **Activity log**: who removed a check-in, approved an excuse, changed a role, and when
+- Upload or replace student photos, and print ID QR stickers for a whole program, year, or section
 
 ---
 
@@ -59,6 +63,8 @@ CampusEvents replaces paper attendance sheets at seminars, assemblies, and org a
 | --------------- | ---------------------------------------------------------------------- |
 | Backend         | Laravel (PHP), Laravel Breeze for login, role middleware               |
 | Database        | Supabase PostgreSQL (SQLite for local demo and tests)                  |
+| File storage    | Supabase Storage (S3-compatible) for student photos, private bucket    |
+| Offline         | Service worker + Web Crypto (HMAC-SHA256) to make the QR on the phone  |
 | Front-end       | Blade, Tailwind CSS (PUP maroon & gold theme), Alpine.js               |
 | QR              | `qrcode` (generator) and `html5-qrcode` (scanner), both in the browser |
 | Quality         | PHPUnit tests, Laravel Pint and Prettier formatters                    |
@@ -131,6 +137,8 @@ erDiagram
         int year_level
         string section
         string qr_token UK
+        text qr_secret "encrypted, for the offline QR"
+        string photo_path "file in Supabase Storage"
         datetime email_verified_at
     }
 
@@ -243,11 +251,13 @@ Open http://localhost:8000
 
 ### Demo accounts (after `db:seed`)
 
-| Role                      | Email               | Password |
-| ------------------------- | ------------------- | -------- |
-| Admin                     | admin@demo.test     | password |
-| Organizer                 | organizer@demo.test | password |
-| Student (also gate staff) | student1@demo.test  | password |
+Each role has its own login page:
+
+| Role                      | Login page         | Email               | Password |
+| ------------------------- | ------------------ | ------------------- | -------- |
+| Admin                     | `/admin/login`     | admin@demo.test     | password |
+| Organizer                 | `/organizer/login` | organizer@demo.test | password |
+| Student (also gate staff) | `/login`           | student1@demo.test  | password |
 
 ---
 
@@ -277,15 +287,16 @@ Authorization: Bearer <token>
 Accept: application/json
 ```
 
-| Method | Address                       | Who can use it               | What it does                                                      |
-| ------ | ----------------------------- | ---------------------------- | ----------------------------------------------------------------- |
-| POST   | `/api/login`                  | anyone                       | Email or student number + password → token (expires after 7 days) |
-| GET    | `/api/me`                     | logged in                    | The account of this token                                         |
-| POST   | `/api/logout`                 | logged in                    | Deletes this token                                                |
-| GET    | `/api/events`                 | logged in                    | Events this user can see (`?status=upcoming`, `live`, `ended`)    |
-| GET    | `/api/events/{id}`            | logged in                    | One event, with check-in and late times                           |
-| GET    | `/api/events/{id}/attendance` | organizer, admin, gate staff | Every expected student with On time / Late / Excused / Absent     |
-| POST   | `/api/events/{id}/scan`       | organizer, admin, gate staff | Record a student's QR code (same one-time rule as the website)    |
+| Method | Address                             | Who can use it               | What it does                                                                          |
+| ------ | ----------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------- |
+| POST   | `/api/login`                        | anyone                       | Email or student number + password → token (expires after 7 days)                     |
+| GET    | `/api/me`                           | logged in                    | The account of this token                                                             |
+| POST   | `/api/logout`                       | logged in                    | Deletes this token                                                                    |
+| GET    | `/api/events`                       | logged in                    | Events this user can see (`?status=upcoming`, `live`, `ended`)                        |
+| GET    | `/api/events/{id}`                  | logged in                    | One event, with check-in and late times                                               |
+| GET    | `/api/events/{id}/attendance`       | organizer, admin, gate staff | Every expected student with On time / Late / Excused / Absent                         |
+| POST   | `/api/events/{id}/scan`             | organizer, admin, gate staff | Record a student's QR code (same one-time rule as the website)                        |
+| POST   | `/api/events/{id}/id-check/confirm` | organizer, admin, gate staff | Confirm an ID sticker after checking the photo (the scan answer had `"verify": true`) |
 
 Errors: `401` no or expired token, `403` not allowed, `404` not found, `422` invalid input or QR code, `429` too many requests.
 
@@ -297,6 +308,29 @@ PowerShell example:
 $login = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/login -Body @{ login = 'organizer@demo.test'; password = 'password' }
 Invoke-RestMethod -Uri http://127.0.0.1:8000/api/events -Headers @{ Authorization = "Bearer $($login.token)"; Accept = 'application/json' }
 ```
+
+---
+
+## Student photos (Supabase Storage)
+
+Photos are saved in a **private** Supabase Storage bucket, because Railway deletes uploaded files on every redeploy.
+
+1. Supabase → **Storage** → **New bucket** `student-photos` (Public: **off**)
+2. Storage → **Settings** → enable the **S3 connection** and create an **access key**
+3. Add these variables to Railway (and to `.env` if you test uploads on your laptop):
+
+```
+PHOTO_DISK=supabase
+SUPABASE_S3_KEY=...
+SUPABASE_S3_SECRET=...
+SUPABASE_S3_ENDPOINT=https://<project>.storage.supabase.co/storage/v1/s3
+SUPABASE_S3_REGION=ap-southeast-1
+SUPABASE_S3_BUCKET=student-photos
+```
+
+Photos are shrunk in the browser (max 800 px) before upload, so big phone photos work too. Only the student, organizers, admins, and gate staff can see a photo.
+
+> Never change `APP_KEY` on Railway: it encrypts the offline QR keys and signs the ID stickers.
 
 ---
 
@@ -319,8 +353,7 @@ npm run format:check      # check only
 
 ## Future integration
 
-- Import the official student masterlist from the registrar (CSV)
-- REST API so other school systems can read event attendance
 - Mobile scanner app that uses the REST API
+- Offline scanner that saves scans on the device and uploads them later
 - Email or SMS reminders through an email/SMS API service (Railway's free plan blocks direct email sending)
 - Single sign-on with PUP student accounts

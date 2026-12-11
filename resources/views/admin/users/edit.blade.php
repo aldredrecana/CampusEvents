@@ -96,7 +96,7 @@
                             class="mx-auto mt-3 flex h-32 w-32 items-center justify-center rounded-xl bg-gray-100 text-xs text-gray-400">
                             No photo yet</div>
                     @endif
-                    <input type="file" name="photo" form="photo-form" accept="image/*" required
+                    <input data-resize type="file" name="photo" form="photo-form" accept="image/*" required
                         class="mt-3 block w-full text-xs file:me-2 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-1.5 file:font-semibold">
                     <x-input-error :messages="$errors->get('photo')" class="mt-1 text-left" />
                     <button type="submit" form="photo-form"

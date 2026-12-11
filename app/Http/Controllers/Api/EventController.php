@@ -71,6 +71,17 @@ class EventController extends Controller
         return response()->json($body, $status);
     }
 
+    // ID sticker: after staff compared the photo (the scan answer had "verify": true), confirm the check-in
+    public function confirmId(Request $request, Event $event, CheckInService $checkIns)
+    {
+        Gate::authorize('scan', $event);
+        $request->validate(['token' => ['required', 'string']]);
+
+        [$status, $body] = $checkIns->confirmSticker($event, $request->token, $request->user());
+
+        return response()->json($body, $status);
+    }
+
     private function ensureCanSee(Request $request, Event $event): void
     {
         $user = $request->user();
